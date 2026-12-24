@@ -14,7 +14,8 @@
       "package": "com.vexone.social",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#080711"
+        "backgroundColor": "#080711",
+        "foregroundImage": "./assets/icon.png"
       }
     },
     "ios": {
@@ -28,6 +29,7 @@
       "eas": {
         "projectId": "610c6edc-1564-4ed3-b7dc-8a4651084856"
       }
-    }
+    },
+    "icon": "./assets/icon.png"
   }
 }
