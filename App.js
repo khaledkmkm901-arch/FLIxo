@@ -1,377 +1,97 @@
-
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  StatusBar,
-  TextInput,
-  Alert,
-  I18nManager
-} from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
+import { StatusBar, View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 
-const translations = {
-  ar: {
-    home: 'الرئيسية', explore: 'اكتشف', create: 'إنشاء',
-    messages: 'الرسائل', profile: 'صفحتي',
-    all: 'الكل', music: 'موسيقى', comedy: 'كوميديا',
-    sport: 'رياضة', food: 'طبخ', nature: 'طبيعة',
-    fashion: 'موضة', like: 'إعجاب', save: 'حفظ',
-    share: 'مشاركة', live: 'مباشر', search: 'ابحث عن فيديوهات',
-    welcome: 'مرحباً بك في FLIxo', followers: 'المتابعون',
-    visitors: 'زوار الصفحة', settings: 'الإعدادات',
-    language: 'اللغة', choose: 'اختر اللغة'
-  },
-  en: {
-    home: 'Home', explore: 'Explore', create: 'Create',
-    messages: 'Messages', profile: 'Profile',
-    all: 'All', music: 'Music', comedy: 'Comedy',
-    sport: 'Sport', food: 'Food', nature: 'Nature',
-    fashion: 'Fashion', like: 'Like', save: 'Save',
-    share: 'Share', live: 'LIVE', search: 'Search videos',
-    welcome: 'Welcome to FLIxo', followers: 'Followers',
-    visitors: 'Profile visitors', settings: 'Settings',
-    language: 'Language', choose: 'Choose language'
-  },
-  fr: {
-    home: 'Accueil', explore: 'Découvrir', create: 'Créer',
-    messages: 'Messages', profile: 'Profil',
-    all: 'Tout', music: 'Musique', comedy: 'Humour',
-    sport: 'Sport', food: 'Cuisine', nature: 'Nature',
-    fashion: 'Mode', like: 'J’aime', save: 'Enregistrer',
-    share: 'Partager', live: 'DIRECT', search: 'Rechercher',
-    welcome: 'Bienvenue sur FLIxo', followers: 'Abonnés',
-    visitors: 'Visiteurs', settings: 'Paramètres',
-    language: 'Langue', choose: 'Choisir la langue'
-  },
-  tr: {
-    home: 'Ana sayfa', explore: 'Keşfet', create: 'Oluştur',
-    messages: 'Mesajlar', profile: 'Profil',
-    all: 'Tümü', music: 'Müzik', comedy: 'Komedi',
-    sport: 'Spor', food: 'Yemek', nature: 'Doğa',
-    fashion: 'Moda', like: 'Beğen', save: 'Kaydet',
-    share: 'Paylaş', live: 'CANLI', search: 'Video ara',
-    welcome: 'FLIxo’ya hoş geldin', followers: 'Takipçiler',
-    visitors: 'Profil ziyaretçileri', settings: 'Ayarlar',
-    language: 'Dil', choose: 'Dil seç'
-  },
-  es: {
-    home: 'Inicio', explore: 'Explorar', create: 'Crear',
-    messages: 'Mensajes', profile: 'Perfil',
-    all: 'Todo', music: 'Música', comedy: 'Comedia',
-    sport: 'Deporte', food: 'Cocina', nature: 'Naturaleza',
-    fashion: 'Moda', like: 'Me gusta', save: 'Guardar',
-    share: 'Compartir', live: 'EN VIVO', search: 'Buscar vídeos',
-    welcome: 'Bienvenido a FLIxo', followers: 'Seguidores',
-    visitors: 'Visitas al perfil', settings: 'Ajustes',
-    language: 'Idioma', choose: 'Elegir idioma'
-  },
-  de: {
-    home: 'Startseite', explore: 'Entdecken', create: 'Erstellen',
-    messages: 'Nachrichten', profile: 'Profil',
-    all: 'Alle', music: 'Musik', comedy: 'Comedy',
-    sport: 'Sport', food: 'Kochen', nature: 'Natur',
-    fashion: 'Mode', like: 'Gefällt mir', save: 'Speichern',
-    share: 'Teilen', live: 'LIVE', search: 'Videos suchen',
-    welcome: 'Willkommen bei FLIxo', followers: 'Follower',
-    visitors: 'Profilbesucher', settings: 'Einstellungen',
-    language: 'Sprache', choose: 'Sprache wählen'
-  }
-};
+const CATEGORIES = ['الكل','موسيقى','كوميديا','رياضة','طبخ','طبيعة','موضة'];
+const TABS = [{icon:'⌂',label:'الرئيسية'},{icon:'⌕',label:'اكتشف'},{icon:'＋',label:'إنشاء'},{icon:'✉',label:'الرسائل'},{icon:'◉',label:'صفحتي'}];
 
-const languages = [
-  ['ar', 'العربية'],
-  ['en', 'English'],
-  ['fr', 'Français'],
-  ['tr', 'Türkçe'],
-  ['es', 'Español'],
-  ['de', 'Deutsch']
-];
-
-const categories = [
-  'all', 'music', 'comedy', 'sport', 'food', 'nature', 'fashion'
-];
-
-export default function App() {
-  const [lang, setLang] = useState('ar');
-  const [tab, setTab] = useState('home');
-  const [category, setCategory] = useState('all');
-  const [liked, setLiked] = useState({});
-  const [saved, setSaved] = useState({});
-  const [video, setVideo] = useState(null);
-  const [search, setSearch] = useState('');
-
-  const t = translations[lang];
-  const rtl = lang === 'ar';
-
-  const pickVideo = async () => {
-    const permission =
-      await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-    if (!permission.granted) {
-      Alert.alert('FLIxo', 'يرجى السماح بالوصول إلى معرض الهاتف');
-      return;
-    }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['videos'],
-      quality: 1
-    });
-
-    if (!result.canceled) {
-      setVideo(result.assets[0].uri);
-      Alert.alert('FLIxo', 'تم اختيار الفيديو. النشر الحقيقي يحتاج إلى خادم.');
-    }
-  };
-
-  const toggleLike = (id) => {
-    setLiked(old => ({ ...old, [id]: !old[id] }));
-  };
-
-  const toggleSave = (id) => {
-    setSaved(old => ({ ...old, [id]: !old[id] }));
-  };
-
-  const videos = [
-    { id: 1, title: 'اكتشف لحظات جميلة كل يوم', user: '@creator_one', color: '#39205F', emoji: '🌌' },
-    { id: 2, title: 'الإبداع يبدأ من هنا', user: '@creator_two', color: '#51204D', emoji: '✨' },
-    { id: 3, title: 'شارك العالم موهبتك', user: '@creator_three', color: '#173C55', emoji: '🎬' }
-  ];
-
-  const renderFeed = () => (
-    <ScrollView showsVerticalScrollIndicator={false}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {categories.map(item => (
-          <TouchableOpacity
-            key={item}
-            style={[styles.category, category === item && styles.selectedCategory]}
-            onPress={() => setCategory(item)}
-          >
-            <Text style={styles.categoryText}>{t[item]}</Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-
-      {videos.map(item => (
-        <View key={item.id} style={[styles.videoCard, { backgroundColor: item.color }]}>
-          <Text style={styles.videoEmoji}>{item.emoji}</Text>
-          <View style={styles.videoContent}>
-            <Text style={styles.videoTitle}>{item.title}</Text>
-            <Text style={styles.username}>{item.user}</Text>
-          </View>
-          <View style={styles.actions}>
-            <TouchableOpacity onPress={() => toggleLike(item.id)}>
-              <Text style={styles.actionText}>
-                {liked[item.id] ? '❤️' : '🤍'} {t.like}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => toggleSave(item.id)}>
-              <Text style={styles.actionText}>
-                {saved[item.id] ? '⭐' : '☆'} {t.save}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => Alert.alert(t.share, 'FLIxo')}>
-              <Text style={styles.actionText}>↗ {t.share}</Text>
-            </TouchableOpacity>
-          </View>
-          <Text style={styles.demoLabel}>FLIxo • فيديو تجريبي</Text>
-        </View>
-      ))}
-    </ScrollView>
-  );
-
-  const renderProfile = () => (
-    <ScrollView contentContainerStyle={styles.profile}>
-      <View style={styles.avatar}>
-        <Text style={styles.avatarText}>F</Text>
-      </View>
-      <Text style={styles.profileName}>FLIxo Creator</Text>
-      <Text style={styles.username}>@your_account</Text>
-      <View style={styles.stats}>
-        <View><Text style={styles.statNumber}>0</Text><Text style={styles.statLabel}>{t.followers}</Text></View>
-        <View><Text style={styles.statNumber}>0</Text><Text style={styles.statLabel}>{t.visitors}</Text></View>
-      </View>
-      <Text style={styles.sectionTitle}>{t.settings}</Text>
-      <Text style={styles.statLabel}>{t.choose}</Text>
-      {languages.map(item => (
-        <TouchableOpacity
-          key={item[0]}
-          style={[styles.languageButton, lang === item[0] && styles.selectedCategory]}
-          onPress={() => setLang(item[0])}
-        >
-          <Text style={styles.categoryText}>{item[1]} {lang === item[0] ? '✓' : ''}</Text>
-        </TouchableOpacity>
-      ))}
-    </ScrollView>
-  );
-
-  const renderContent = () => {
-    if (tab === 'home') return renderFeed();
-    if (tab === 'explore') {
-      return (
-        <View style={styles.page}>
-          <TextInput
-            style={styles.search}
-            placeholder={t.search}
-            placeholderTextColor="#999"
-            value={search}
-            onChangeText={setSearch}
-          />
-          <Text style={styles.sectionTitle}>{t.explore}</Text>
-          {renderFeed()}
-        </View>
-      );
-    }
-    if (tab === 'create') {
-      return (
-        <View style={styles.center}>
-          <Text style={styles.bigIcon}>＋</Text>
-          <Text style={styles.sectionTitle}>{t.create}</Text>
-          <TouchableOpacity style={styles.primaryButton} onPress={pickVideo}>
-            <Text style={styles.primaryText}>اختر فيديو من الهاتف</Text>
-          </TouchableOpacity>
-          <Text style={styles.demoLabel}>يمكنك اختيار فيديو من معرض جهازك</Text>
-        </View>
-      );
-    }
-    if (tab === 'messages') {
-      return (
-        <View style={styles.center}>
-          <Text style={styles.bigIcon}>✉</Text>
-          <Text style={styles.sectionTitle}>{t.messages}</Text>
-          <Text style={styles.demoLabel}>ستتوفر المحادثات بعد ربط الخادم</Text>
-        </View>
-      );
-    }
-    return renderProfile();
-  };
-
-  const navItems = [
-    ['home', '⌂', t.home],
-    ['explore', '⌕', t.explore],
-    ['create', '＋', t.create],
-    ['messages', '✉', t.messages],
-    ['profile', '◉', t.profile]
-  ];
+function Screen() {
+  const [category, setCategory] = useState('الكل');
+  const [tab, setTab] = useState('الرئيسية');
+  const insets = useSafeAreaInsets();
 
   return (
-    <SafeAreaProvider>
-      <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={s.safe} edges={['top','left','right']}>
       <StatusBar barStyle="light-content" backgroundColor="#080711" />
-      <View style={styles.header}>
-        <Text style={styles.logo}>FLI<Text style={styles.logoPink}>xo</Text></Text>
-        <TouchableOpacity style={styles.liveButton}
-          onPress={() => Alert.alert(t.live, 'البث المباشر يحتاج إلى خادم متخصص.')}>
-          <Text style={styles.liveText}>● {t.live}</Text>
-        </TouchableOpacity>
+      <View style={s.header}>
+        <Text style={s.brand}>VEX<Text style={s.pink}>ONE</Text></Text>
+        <Text style={s.headerAction}>⌕　♧</Text>
       </View>
-
-      <View style={styles.content}>
-        {renderContent()}
-      </View>
-
-      <View style={styles.bottomBar}>
-        {navItems.map(item => (
-          <TouchableOpacity
-            key={item[0]}
-            style={styles.navItem}
-            onPress={() => setTab(item[0])}
-          >
-            <Text style={[styles.navIcon, tab === item[0] && styles.activeNav]}>
-              {item[1]}
-            </Text>
-            <Text style={[styles.navText, tab === item[0] && styles.activeNav]}>
-              {item[2]}
-            </Text>
-          </TouchableOpacity>
+      {tab === 'الرئيسية' ? (
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categories}>
+            {CATEGORIES.map(item => (
+              <Pressable key={item} onPress={() => setCategory(item)} style={[s.chip, category === item && s.chipActive]}>
+                <Text style={s.chipText}>{item}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <View style={s.video}>
+            <LinearGradient colors={['#25134a','#111024','#080711']} style={StyleSheet.absoluteFill} />
+            <View style={s.live}><Text style={s.liveText}>● LIVE</Text></View>
+            <View style={s.videoCenter}>
+              <Text style={s.play}>▶</Text>
+              <Text style={s.videoTitle}>عالم واحد، تجربة واحدة</Text>
+              <Text style={s.videoSub}>اكتشف محتوى VEXONE</Text>
+            </View>
+            <View style={s.actions}>
+              <Text style={s.action}>＋</Text><Text style={s.action}>♡</Text><Text style={s.action}>▢</Text><Text style={s.action}>↗</Text>
+            </View>
+            <View style={s.caption}>
+              <Text style={s.captionTitle}>مرحباً بك في VEXONE 👑</Text>
+              <Text style={s.muted}>ابدأ رحلتك واكتشف مقاطع جديدة.</Text>
+            </View>
+          </View>
+        </>
+      ) : (
+        <View style={s.placeholder}>
+          <Text style={s.placeholderTitle}>{tab}</Text>
+          <Text style={s.muted}>هذه الواجهة قيد التجهيز.</Text>
+        </View>
+      )}
+      <View style={[s.bottom,{paddingBottom:Math.max(insets.bottom,12)}]}>
+        {TABS.map(item => (
+          <Pressable key={item.label} onPress={() => setTab(item.label)} style={s.tab}>
+            <Text style={[s.tabIcon,tab === item.label && s.pink]}>{item.icon}</Text>
+            <Text style={[s.tabLabel,tab === item.label && s.pink]}>{item.label}</Text>
+          </Pressable>
         ))}
       </View>
-      </SafeAreaView>
-    </SafeAreaProvider>
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#080711' },
-  header: {
-    height: 62, paddingHorizontal: 18, flexDirection: 'row',
-    alignItems: 'center', justifyContent: 'space-between',
-    borderBottomWidth: 1, borderBottomColor: '#21172F'
-  },
-  logo: { color: '#FFFFFF', fontSize: 27, fontWeight: '900' },
-  logoPink: { color: '#F02ABF' },
-  liveButton: {
-    backgroundColor: '#35132E', borderWidth: 1,
-    borderColor: '#F02ABF', paddingHorizontal: 13,
-    paddingVertical: 7, borderRadius: 20
-  },
-  liveText: { color: '#FF5C9C', fontWeight: 'bold' },
-  content: { flex: 1 },
-  category: {
-    paddingHorizontal: 16, paddingVertical: 10,
-    marginHorizontal: 4, marginVertical: 10,
-    borderRadius: 20, backgroundColor: '#171126'
-  },
-  selectedCategory: { backgroundColor: '#7135B8' },
-  categoryText: { color: '#FFFFFF', fontSize: 13 },
-  videoCard: {
-    height: 390, marginHorizontal: 12, marginVertical: 8,
-    borderRadius: 18, justifyContent: 'center',
-    alignItems: 'center', overflow: 'hidden'
-  },
-  videoEmoji: { fontSize: 90, opacity: 0.9 },
-  videoContent: {
-    position: 'absolute', bottom: 75, left: 18, right: 18
-  },
-  videoTitle: { color: '#FFFFFF', fontSize: 19, fontWeight: 'bold' },
-  username: { color: '#D4C9E2', marginTop: 7 },
-  actions: {
-    position: 'absolute', bottom: 35, left: 15, right: 15,
-    flexDirection: 'row', justifyContent: 'space-around'
-  },
-  actionText: { color: '#FFFFFF', fontSize: 13, fontWeight: 'bold' },
-  demoLabel: { color: '#B8A9C9', fontSize: 11, marginTop: 12 },
-  bottomBar: {
-    minHeight: 68,
-    paddingVertical: 5, backgroundColor: '#120D1C',
-    borderTopWidth: 1, borderTopColor: '#2A1B3B',
-    flexDirection: 'row', justifyContent: 'space-around',
-    alignItems: 'center'
-  },
-  navItem: { alignItems: 'center', justifyContent: 'center', flex: 1, minHeight: 55 },
-  navIcon: { color: '#9B8BAA', fontSize: 22 },
-  navText: { color: '#9B8BAA', fontSize: 10, marginTop: 3 },
-  activeNav: { color: '#E84BCB' },
-  page: { flex: 1, padding: 12 },
-  search: {
-    backgroundColor: '#171126', color: '#FFFFFF',
-    borderRadius: 12, padding: 13, marginBottom: 12
-  },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  bigIcon: { color: '#F02ABF', fontSize: 70 },
-  sectionTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: 'bold', marginVertical: 15 },
-  primaryButton: {
-    backgroundColor: '#8738D1', padding: 15,
-    borderRadius: 12, marginTop: 15
-  },
-  primaryText: { color: '#FFFFFF', fontWeight: 'bold' },
-  profile: { alignItems: 'center', padding: 22 },
-  avatar: {
-    width: 100, height: 100, borderRadius: 50,
-    backgroundColor: '#7135B8', justifyContent: 'center',
-    alignItems: 'center', borderWidth: 3, borderColor: '#F02ABF'
-  },
-  avatarText: { color: '#FFFFFF', fontSize: 45, fontWeight: 'bold' },
-  profileName: { color: '#FFFFFF', fontSize: 21, fontWeight: 'bold', marginTop: 12 },
-  stats: { flexDirection: 'row', justifyContent: 'space-around', width: '100%', marginVertical: 25 },
-  statNumber: { color: '#FFFFFF', fontSize: 22, fontWeight: 'bold', textAlign: 'center' },
-  statLabel: { color: '#B8A9C9', fontSize: 12, marginVertical: 5 },
-  languageButton: {
-    width: '100%', padding: 13, marginVertical: 4,
-    backgroundColor: '#171126', borderRadius: 10
-  }
+export default function App() {
+  return <SafeAreaProvider><Screen /></SafeAreaProvider>;
+}
+
+const s = StyleSheet.create({
+  safe:{flex:1,backgroundColor:'#080711'},
+  header:{height:56,paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  brand:{fontSize:25,fontWeight:'900',letterSpacing:1,color:'#fff'},
+  pink:{color:'#ee55d3'},
+  headerAction:{color:'#fff',fontSize:25},
+  categories:{paddingHorizontal:12,paddingVertical:10,gap:8},
+  chip:{paddingHorizontal:15,paddingVertical:9,borderRadius:22,backgroundColor:'#19152a'},
+  chipActive:{backgroundColor:'#7134c9'},
+  chipText:{color:'#fff',fontSize:13},
+  video:{flex:1,marginHorizontal:10,marginBottom:10,borderRadius:22,overflow:'hidden',justifyContent:'center'},
+  live:{position:'absolute',top:16,left:16,backgroundColor:'#e53c72',paddingHorizontal:12,paddingVertical:6,borderRadius:8},
+  liveText:{color:'#fff',fontWeight:'800'},
+  videoCenter:{alignItems:'center'},
+  play:{color:'#fff',fontSize:52,opacity:.9},
+  videoTitle:{color:'#fff',fontSize:21,fontWeight:'800',marginTop:12},
+  videoSub:{color:'#c6b8df',marginTop:7},
+  actions:{position:'absolute',right:14,top:'33%',gap:20},
+  action:{fontSize:30,color:'#fff',textAlign:'center'},
+  caption:{position:'absolute',bottom:18,left:16},
+  captionTitle:{color:'#fff',fontWeight:'800',fontSize:16},
+  muted:{color:'#b8b0c9',marginTop:6},
+  bottom:{minHeight:66,backgroundColor:'#100d1b',borderTopWidth:1,borderTopColor:'#29213c',flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingTop:8},
+  tab:{alignItems:'center',minWidth:55},
+  tabIcon:{fontSize:22,color:'#aaa'},
+  tabLabel:{fontSize:10,color:'#aaa',marginTop:3},
+  placeholder:{flex:1,alignItems:'center',justifyContent:'center'},
+  placeholderTitle:{fontSize:25,color:'#fff',fontWeight:'800'}
 });
