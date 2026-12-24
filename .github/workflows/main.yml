@@ -24,6 +24,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Prepare VEXONE launcher icon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          mkdir -p assets
+          convert assets/vexone-icon.svg -resize 1024x1024 -background none assets/icon.png
       - name: Install dependencies
         run: npm install
       - name: Align Expo packages with SDK 54
