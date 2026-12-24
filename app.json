@@ -1,21 +1,24 @@
-
 {
   "expo": {
-    "name": "FLIxo",
-    "slug": "flixo",
+    "name": "VEXONE",
+    "slug": "vexone",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
+    "scheme": "vexone",
     "splash": {
       "backgroundColor": "#080711"
     },
     "android": {
-      "package": "com.flixo.social",
+      "package": "com.vexone.social",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#080711"
       }
+    },
+    "ios": {
+      "bundleIdentifier": "com.vexone.social"
     },
     "plugins": [
       "expo-image-picker",
