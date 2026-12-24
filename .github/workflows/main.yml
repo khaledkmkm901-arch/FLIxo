@@ -1,11 +1,10 @@
-
 name: Build FLIxo Android APK
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - main
+      - rebuild/clean-start
 
 permissions:
   contents: read
@@ -13,37 +12,30 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-
+          cache: npm
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
       - name: Install dependencies
         run: npm install
-
-      - name: Align Expo package versions
-        run: npx expo install --fix
-
-      - name: Generate Android project
-        run: npx expo prebuild --platform android --no-install
-
-      - name: Build Android APK
+      - name: Validate Expo configuration
+        run: npx expo config --type public
+      - name: Generate clean Android project
+        run: npx expo prebuild --clean --platform android --no-install
+      - name: Build APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
-
+          ./gradlew assembleDebug --no-daemon
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
