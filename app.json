@@ -7,6 +7,15 @@
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": { "backgroundColor": "#080711" },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "يسمح FLIxo بالوصول إلى مقاطع الفيديو لاختيار ما تريد مشاركته.",
+          "microphonePermission": false
+        }
+      ]
+    ],
     "android": {
       "package": "com.flixo.social",
       "versionCode": 1,
