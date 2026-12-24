@@ -1,4 +1,3 @@
-
 {
   "expo": {
     "name": "FLIxo",
@@ -7,19 +6,11 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
-    "splash": {
-      "backgroundColor": "#080711"
-    },
+    "splash": { "backgroundColor": "#080711" },
     "android": {
       "package": "com.flixo.social",
       "versionCode": 1,
-      "adaptiveIcon": {
-        "backgroundColor": "#080711"
-      }
-    },
-    "plugins": [
-      "expo-image-picker",
-      "expo-video"
-    ]
+      "adaptiveIcon": { "backgroundColor": "#080711" }
+    }
   }
 }
