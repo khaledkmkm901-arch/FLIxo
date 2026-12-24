@@ -11,6 +11,7 @@ import {
   Alert,
   I18nManager
 } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 
 const translations = {
@@ -258,7 +259,8 @@ export default function App() {
   ];
 
   return (
-    <View style={styles.container}>
+    <SafeAreaProvider>
+      <SafeAreaView style={styles.container} edges={['bottom']}>
       <StatusBar barStyle="light-content" backgroundColor="#080711" />
       <View style={styles.header}>
         <Text style={styles.logo}>FLI<Text style={styles.logoPink}>xo</Text></Text>
@@ -288,7 +290,8 @@ export default function App() {
           </TouchableOpacity>
         ))}
       </View>
-    </View>
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 
@@ -333,12 +336,13 @@ const styles = StyleSheet.create({
   actionText: { color: '#FFFFFF', fontSize: 13, fontWeight: 'bold' },
   demoLabel: { color: '#B8A9C9', fontSize: 11, marginTop: 12 },
   bottomBar: {
-    height: 68, backgroundColor: '#120D1C',
+    minHeight: 68,
+    paddingVertical: 5, backgroundColor: '#120D1C',
     borderTopWidth: 1, borderTopColor: '#2A1B3B',
     flexDirection: 'row', justifyContent: 'space-around',
     alignItems: 'center'
   },
-  navItem: { alignItems: 'center', justifyContent: 'center', flex: 1 },
+  navItem: { alignItems: 'center', justifyContent: 'center', flex: 1, minHeight: 55 },
   navIcon: { color: '#9B8BAA', fontSize: 22 },
   navText: { color: '#9B8BAA', fontSize: 10, marginTop: 3 },
   activeNav: { color: '#E84BCB' },
