@@ -23,6 +23,11 @@
     "plugins": [
       "expo-image-picker",
       "expo-video"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "610c6edc-1564-4ed3-b7dc-8a4651084856"
+      }
+    }
   }
 }
