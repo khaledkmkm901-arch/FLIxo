@@ -30,6 +30,8 @@ jobs:
         run: npx expo install --fix
       - name: Validate Expo configuration
         run: npx expo config --type public
+      - name: Diagnose Expo native modules
+        run: npx expo-modules-autolinking resolve --platform android
       - name: Generate clean Android project
         run: npx expo prebuild --clean --platform android --no-install
       - name: Build APK
