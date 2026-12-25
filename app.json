@@ -38,7 +38,8 @@
           "isAccessMediaLocationEnabled": false
         }
       ],
-      "expo-video"
+      "expo-video",
+      "munim-ffmpeg"
     ],
     "extra": {
       "eas": {
