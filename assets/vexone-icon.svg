@@ -18,10 +18,10 @@
 </g>
 <g fill="none" stroke="url(#letter)" stroke-width="76" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
  <path d="M260 438 L430 760 L600 438"/>
- <path d="M505 438 L760 438 L505 760 L760 760"/>
+ <path d="M650 510 L735 438 L735 760 M665 760 L805 760"/>
 </g>
 <path d="M260 438 L430 760 L600 438" fill="none" stroke="#ffd9ff" stroke-width="13" stroke-linecap="round" opacity=".75"/>
-<path d="M505 438 L760 438 L505 760 L760 760" fill="none" stroke="#e7d5ff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+<path d="M650 510 L735 438 L735 760 M665 760 L805 760" fill="none" stroke="#e7d5ff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
 <path d="M220 820 Q512 910 804 820" fill="none" stroke="url(#neon)" stroke-width="13" stroke-linecap="round" filter="url(#glow)"/>
 <circle cx="512" cy="125" r="9" fill="#fff" filter="url(#glow)"/>
 </svg>
