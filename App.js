@@ -93,7 +93,7 @@ function Screen() {
           outlineWidth:2,
           bold:true
         },outputUri,{hardware:'prefer',audio:'aac',faststart:true});
-        if(result?.session?.success===false)throw new Error(result.session.failStackTrace||result.session.output||'تعذرت معالجة الفيديو.');
+        if(result?.success===false||result?.session?.success===false)throw new Error(result?.failStackTrace||result?.output||result?.session?.failStackTrace||result?.session?.output||'تعذرت معالجة الفيديو.');
       }else{
         const availableFilters=await listFilters();
         if(!availableFilters.includes('subtitles'))throw new Error('معالجة النص العربي داخل الصور غير متاحة في هذه النسخة.');
