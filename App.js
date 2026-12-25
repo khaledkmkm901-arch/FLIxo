@@ -98,7 +98,7 @@ function Screen() {
         const availableFilters=await listFilters();
         if(!availableFilters.includes('subtitles'))throw new Error('معالجة النص العربي داخل الصور غير متاحة في هذه النسخة.');
         textFile=`${FileSystem.cacheDirectory}vexone-watermark-${Date.now()}.ass`;
-        const assName=safeName.replace(/[{}]/g,'').replace(/\\\\/g,'');
+        const assName=safeName.replace(/[{}]/g,'').replace(/\\/g,'');
         const assHandle=safeHandle.replace(/[{}]/g,'').replace(/\\\\/g,'');
         const assContent=`[Script Info]
 ScriptType: v4.00+
