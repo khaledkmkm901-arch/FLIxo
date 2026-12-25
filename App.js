@@ -29,6 +29,7 @@ function Screen() {
   const [videoUri,setVideoUri]=useState(null);
   const [imageUri,setImageUri]=useState(null);
   const [mediaType,setMediaType]=useState('video');
+  const [mediaSource,setMediaSource]=useState('library');
   const [selectedFilter,setSelectedFilter]=useState('normal');
   const [videoTitle,setVideoTitle]=useState('');
   const [displayName,setDisplayName]=useState('عضو VEXONE');
@@ -49,10 +50,10 @@ function Screen() {
   const frameLabel=frameLevel==='supreme'?'التاج الملكي الماسي':frameLevel==='legendary'?'التاج الأسطوري':frameLevel==='gold'?'التاج الذهبي':frameLevel==='silver'?'التاج الفضي':frameLevel==='bronze'?'التاج البرونزي':'لا يوجد تاج بعد';
   const immersive=tab==='الرئيسية'&&!!videoUri;
 
-  function setPickedMedia(asset){
+  function setPickedMedia(asset,source='library'){
     if(!asset?.uri)return;
     const type=asset.type==='video'?'video':'image';
-    setMediaType(type);setVideoUri(type==='video'?asset.uri:null);setImageUri(type==='image'?asset.uri:null);
+    setMediaType(type);setMediaSource(source);setVideoUri(type==='video'?asset.uri:null);setImageUri(type==='image'?asset.uri:null);
     setTab('إنشاء');setSelectedFilter('normal');setLiked(false);setSaved(false);
   }
   async function chooseMedia(){
@@ -68,7 +69,7 @@ function Screen() {
       const p=await ImagePicker.requestCameraPermissionsAsync();
       if(!p.granted){Alert.alert('إذن الكاميرا مطلوب','اسمح للتطبيق باستخدام الكاميرا والميكروفون لتصوير الفيديو.');return;}
       const r=await ImagePicker.launchCameraAsync({mediaTypes:type==='video'?['videos']:['images'],allowsEditing:false,videoMaxDuration:180,quality:1});
-      if(!r.canceled&&r.assets?.[0])setPickedMedia(r.assets[0]);
+      if(!r.canceled&&r.assets?.[0])setPickedMedia(r.assets[0],'capture');
     }catch(e){Alert.alert('تعذر تشغيل الكاميرا','تأكد من منح أذونات الكاميرا ثم حاول مجدداً.');}
   }
   async function saveToPhone(){
@@ -185,9 +186,9 @@ Dialogue: 0,0:00:00.00,0:00:02.00,Default,,0,0,0,,VEXONE\\N${assName}\\N@${assHa
       </View>
       <Text style={s.sectionTitle}>اختر الفلتر</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filterList}>{FILTERS.map(f=><Pressable key={f.id} onPress={()=>setSelectedFilter(f.id)} style={[s.filterChip,selectedFilter===f.id&&s.filterChipActive]}><View style={[s.filterSwatch,{backgroundColor:f.color==='transparent'?'#54466b':f.color}]}/><Text style={s.filterText}>{f.name}</Text></Pressable>)}</ScrollView>
-      <Text style={s.filterNote}>الفلاتر هنا للمعاينة البصرية حالياً؛ الحفظ على الهاتف يحفظ الملف الأصلي دون تغيير دائم في ألوانه.</Text>
+      <Text style={s.filterNote}>الفلاتر هنا للمعاينة البصرية حالياً؛ لا تُدمج تغييرات الألوان في الملف النهائي بعد.</Text>
       <TextInput value={videoTitle} onChangeText={setVideoTitle} placeholder="اكتب وصفاً أو عنواناً للمحتوى..." placeholderTextColor="#827990" style={s.input}/>
-      <View style={s.publishActions}><Pressable style={s.saveButton} onPress={saveToPhone}><Text style={s.primaryText}>↓ حفظ على الهاتف</Text></Pressable><Pressable style={s.publishButton} onPress={publishMedia}><Text style={s.primaryText}>نشر المحتوى</Text></Pressable></View>
+      <View style={s.publishActions}>{mediaSource==='capture'&&<Pressable style={s.saveButton} onPress={saveToPhone}><Text style={s.primaryText}>↓ حفظ على الهاتف</Text></Pressable>}<Pressable style={s.publishButton} onPress={publishMedia}><Text style={s.primaryText}>نشر المحتوى</Text></Pressable></View>
       <Pressable style={s.cancelMedia} onPress={()=>{setVideoUri(null);setImageUri(null);setSelectedFilter('normal');}}><Text style={s.cancelMediaText}>إزالة المعاينة</Text></Pressable>
     </>}
     <Text style={s.note}>لن يُنشر المحتوى تلقائياً. زر النشر سيظل بحاجة إلى ربط خادم VEXONE وتسجيل الحسابات قبل إتاحته فعلياً للآخرين.</Text>
