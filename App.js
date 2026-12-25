@@ -181,6 +181,9 @@ function Screen() {
     lastSavedWatchSecond.current=0;lastWatchedSecond.current=0;
     recordAnalyticsEvent('completion');
   }
+  useEffect(()=>{
+    if(videoUri){lastWatchedSecond.current=0;lastSavedWatchSecond.current=0;recordAnalyticsEvent('view');}
+  },[videoUri]);
   const followerCount=1250;
   const frameLevel=followerCount>10000000?'supreme':followerCount>=1000000?'legendary':followerCount>=100000?'gold':followerCount>=10000?'silver':followerCount>=1000?'bronze':'none';
   const frameLabel=frameLevel==='supreme'?'التاج الملكي الماسي':frameLevel==='legendary'?'التاج الأسطوري':frameLevel==='gold'?'التاج الذهبي':frameLevel==='silver'?'التاج الفضي':frameLevel==='bronze'?'التاج البرونزي':'لا يوجد تاج بعد';
