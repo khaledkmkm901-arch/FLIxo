@@ -44,6 +44,9 @@ function Screen() {
   const [tab,setTab]=useState('الرئيسية');
   const [createTool,setCreateTool]=useState(null);
   const [category,setCategory]=useState('الكل');
+  const [preferredCategories,setPreferredCategories]=useState([]);
+  const [preferencesLoaded,setPreferencesLoaded]=useState(false);
+  const [showInterestSetup,setShowInterestSetup]=useState(false);
   const [videoUri,setVideoUri]=useState(null);
   const [imageUri,setImageUri]=useState(null);
   const [mediaType,setMediaType]=useState('video');
@@ -78,6 +81,18 @@ function Screen() {
   const [liveStarted,setLiveStarted]=useState(false);
   const [muted,setMuted]=useState(false);
   const insets=useSafeAreaInsets();
+  useEffect(()=>{
+    let active=true;
+    (async()=>{
+      try{
+        const raw=await AsyncStorage.getItem('vexone.contentPreferences.v1');
+        if(raw&&active){const saved=JSON.parse(raw);if(Array.isArray(saved.categories))setPreferredCategories(saved.categories);}
+        else if(active)setShowInterestSetup(true);
+      }catch(e){if(active)setShowInterestSetup(true);}
+      if(active)setPreferencesLoaded(true);
+    })();
+    return ()=>{active=false;};
+  },[]);
   useEffect(()=>{
     let active=true;
     (async()=>{
@@ -220,10 +235,14 @@ Dialogue: 0,0:00:00.00,9:59:59.00,Default,,0,0,0,,{\\c&H0058A8FF&}VEX{\\c&H00A34
       <Pressable onPress={()=>setTab('اكتشف')}><Text style={s.headerAction}>⌕</Text></Pressable>
     </View>
   </View>;
+  const interestSetup=()=> <ScrollView contentContainerStyle={[s.page,{flexGrow:1,justifyContent:'center'}]}>
+    <Text style={s.pageTitle}>ما المحتوى الذي تحب مشاهدته؟</Text>
+    <Text style={s.note}>اختر اهتماماتك مرة واحدة. سنستخدمها لتخصيص اقتراحاتك، ويمكن تغييرها لاحقاً من الإعدادات.</Text>
+    <View style={s.wrap}>{CATEGORIES.filter(x=>x!=='الكل').map(x=>{const active=preferredCategories.includes(x);return <Pill key={x} active={active} onPress={()=>setPreferredCategories(v=>active?v.filter(y=>y!==x):[...v,x])}>{(active?'✓ ':'')+x}</Pill>;})}</View>
+    <Pressable style={s.primary} onPress={async()=>{if(!preferredCategories.length){Alert.alert('اختر اهتماماً واحداً على الأقل','حدد مجالاً أو أكثر لتخصيص اقتراحاتك.');return;}try{await AsyncStorage.setItem('vexone.contentPreferences.v1',JSON.stringify({categories:preferredCategories}));setShowInterestSetup(false);}catch(e){Alert.alert('تعذر الحفظ','حاول مرة أخرى.');}}}><Text style={s.primaryText}>حفظ الاختيارات والمتابعة</Text></Pressable>
+    <Text style={s.note}>يمكنك تخطي الاختيار لاحقاً، وسيعتمد ترتيب المحتوى على تفاعلك عند توفر بيانات مشاهدة فعلية.</Text>
+  </ScrollView>;
   const home=()=> <View style={s.main}>
-    {!videoUri&&<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categories}>
-      {CATEGORIES.map(x=><Pill key={x} active={category===x} onPress={()=>setCategory(x)}>{x}</Pill>)}
-    </ScrollView>}
     <View style={s.video}>
       {videoUri?<VideoPreview uri={videoUri}/>:<LinearGradient colors={['#482078','#17132c',BG]} style={StyleSheet.absoluteFill}/>}
       <View style={s.videoBrand}><Text style={s.videoBrandText}>● VEXONE</Text></View>
@@ -374,10 +393,11 @@ Dialogue: 0,0:00:00.00,9:59:59.00,Default,,0,0,0,,{\\c&H0058A8FF&}VEX{\\c&H00A34
   else if(tab==='الإدارة')content=admin();
   else if(tab==='المشرف')content=moderator();
 
+  if(!preferencesLoaded)return <SafeAreaView style={s.safe}><StatusBar barStyle="light-content" backgroundColor={BG}/><View style={s.empty}><Text style={s.muted}>VEXONE</Text></View></SafeAreaView>;
   return <SafeAreaView style={s.safe} edges={['top','left','right']}><StatusBar barStyle="light-content" backgroundColor={BG}/>
-    {!immersive&&header()}
-    <View style={[s.content,immersive&&{paddingBottom:insets.bottom}]}>{content}</View>
-    {!immersive&&<View style={[s.bottom,{paddingBottom:Math.max(insets.bottom,12)}]}>{TABS.map(x=><Pressable key={x.label} onPress={()=>go(x.label)} style={s.tab}><Text style={[s.tabIcon,tab===x.label&&s.pink]}>{x.icon}</Text><Text style={[s.tabLabel,tab===x.label&&s.pink]}>{x.label}</Text></Pressable>)}</View>}
+    {!showInterestSetup&&!immersive&&header()}
+    <View style={[s.content,immersive&&{paddingBottom:insets.bottom}]}>{showInterestSetup?interestSetup():content}</View>
+    {preferencesLoaded&&!showInterestSetup&&!immersive&&<View style={[s.bottom,{paddingBottom:Math.max(insets.bottom,12)}]}>{TABS.map(x=><Pressable key={x.label} onPress={()=>go(x.label)} style={s.tab}><Text style={[s.tabIcon,tab===x.label&&s.pink]}>{x.icon}</Text><Text style={[s.tabLabel,tab===x.label&&s.pink]}>{x.label}</Text></Pressable>)}</View>}
   </SafeAreaView>;
 }
 export default function App(){return <SafeAreaProvider><Screen/></SafeAreaProvider>;}
