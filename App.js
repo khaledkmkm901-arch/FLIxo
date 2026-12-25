@@ -145,7 +145,7 @@ Dialogue: 0,0:00:00.00,0:00:02.00,Default,,0,0,0,,VEXONE\\N${assName}\\N@${assHa
   const home=()=> <View style={s.main}>
     {!videoUri&&<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categories}>
       {CATEGORIES.map(x=><Pill key={x} active={category===x} onPress={()=>setCategory(x)}>{x}</Pill>)}
-    </ScrollView>
+    </ScrollView>}
     <View style={s.video}>
       {videoUri?<VideoPreview uri={videoUri}/>:<LinearGradient colors={['#482078','#17132c',BG]} style={StyleSheet.absoluteFill}/>}
       <View style={s.videoBrand}><Text style={s.videoBrandText}>● VEXONE</Text></View>
