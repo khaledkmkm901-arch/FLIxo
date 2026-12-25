@@ -65,7 +65,10 @@ function Screen() {
       <StatusBar barStyle="light-content" backgroundColor="#080711" />
       <View style={s.header}>
         <Text style={s.brand}>VEX<Text style={s.pink}>ONE</Text></Text>
-        <Pressable onPress={() => setTab('اكتشف')} hitSlop={10}><Text style={s.headerAction}>⌕</Text></Pressable>
+        <View style={{flexDirection:'row',alignItems:'center',gap:16}}>
+          <Pressable onPress={() => Alert.alert('البث المباشر', 'واجهة البث المباشر قيد التجهيز. البث الحقيقي يحتاج إلى ربط خدمة بث وخادم قبل إتاحته للمستخدمين.')} style={{backgroundColor:'#e53c72',paddingHorizontal:12,paddingVertical:7,borderRadius:9}}><Text style={{color:'#fff',fontWeight:'900'}}>● LIVE</Text></Pressable>
+          <Pressable onPress={() => setTab('اكتشف')} hitSlop={10}><Text style={s.headerAction}>⌕</Text></Pressable>
+        </View>
       </View>
       {tab === 'الرئيسية' ? (
         <>
