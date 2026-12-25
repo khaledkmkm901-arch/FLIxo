@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, BackHandler, Share, StatusBar, View, Text, StyleSheet, Pressable, ScrollView, TextInput, Image } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -30,8 +30,16 @@ function normalizeStickerText(value){
   return String(value||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[ًٌٍَُِّْـ]/g,'').replace(/[^\\p{L}\\p{N}\\s]/gu,' ').replace(/\\s+/g,' ').trim();
 }
 
-function VideoPreview({uri}) {
+function VideoPreview({uri,onProgress,onComplete}) {
   const player=useVideoPlayer(uri,p=>{p.loop=true;p.play();});
+  const callbacks=useRef({onProgress,onComplete});
+  useEffect(()=>{callbacks.current={onProgress,onComplete};},[onProgress,onComplete]);
+  useEffect(()=>{
+    player.timeUpdateEventInterval=1;
+    const timeSub=player.addListener('timeUpdate',event=>callbacks.current.onProgress?.(event.currentTime||0));
+    const endSub=player.addListener('playToEnd',()=>callbacks.current.onComplete?.());
+    return ()=>{timeSub.remove();endSub.remove();};
+  },[player]);
   return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls />;
 }
 function Action({label,onPress,icon='›'}) {
@@ -80,6 +88,9 @@ function Screen() {
   const [comment,setComment]=useState('');
   const [liveStarted,setLiveStarted]=useState(false);
   const [muted,setMuted]=useState(false);
+  const analyticsQueue=useRef(Promise.resolve());
+  const lastWatchedSecond=useRef(0);
+  const lastSavedWatchSecond=useRef(0);
   const insets=useSafeAreaInsets();
   useEffect(()=>{
     let active=true;
@@ -137,6 +148,39 @@ function Screen() {
     });
     return ()=>subscription.remove();
   },[tab,videoUri]);
+  function recordAnalyticsEvent(eventType,details={}){
+    const event={type:eventType,category:category==='الكل'?'غير مصنف':category,seconds:Number(details.seconds||0),at:Date.now()};
+    analyticsQueue.current=analyticsQueue.current.then(async()=>{
+      const raw=await AsyncStorage.getItem('vexone.watchAnalytics.v1');
+      const data=raw?JSON.parse(raw):{version:1,events:[],categories:{},totals:{views:0,watchSeconds:0,completions:0,likes:0,saves:0,shares:0,comments:0,follows:0,skips:0}};
+      data.events.push(event);
+      if(data.events.length>1000)data.events=data.events.slice(-1000);
+      const stats=data.categories[event.category]||(data.categories[event.category]={views:0,watchSeconds:0,completions:0,likes:0,saves:0,shares:0,comments:0,follows:0,skips:0});
+      if(eventType==='view'){stats.views++;data.totals.views++;}
+      if(eventType==='watch_progress'){stats.watchSeconds+=event.seconds;data.totals.watchSeconds+=event.seconds;}
+      if(eventType==='completion'){stats.completions++;data.totals.completions++;}
+      if(eventType==='like'){stats.likes++;data.totals.likes++;}
+      if(eventType==='save'){stats.saves++;data.totals.saves++;}
+      if(eventType==='share'){stats.shares++;data.totals.shares++;}
+      if(eventType==='comment'){stats.comments++;data.totals.comments++;}
+      if(eventType==='follow'){stats.follows++;data.totals.follows++;}
+      if(eventType==='skip'){stats.skips++;data.totals.skips++;}
+      await AsyncStorage.setItem('vexone.watchAnalytics.v1',JSON.stringify(data));
+    }).catch(()=>{});
+  }
+  function handlePlaybackProgress(currentTime){
+    const second=Math.max(0,Math.floor(currentTime));
+    if(second<lastWatchedSecond.current){lastWatchedSecond.current=second;lastSavedWatchSecond.current=second;return;}
+    lastWatchedSecond.current=second;
+    const pending=second-lastSavedWatchSecond.current;
+    if(pending>=5){recordAnalyticsEvent('watch_progress',{seconds:pending});lastSavedWatchSecond.current=second;}
+  }
+  function handlePlaybackComplete(){
+    const remainder=Math.max(0,lastWatchedSecond.current-lastSavedWatchSecond.current);
+    if(remainder)recordAnalyticsEvent('watch_progress',{seconds:remainder});
+    lastSavedWatchSecond.current=0;lastWatchedSecond.current=0;
+    recordAnalyticsEvent('completion');
+  }
   const followerCount=1250;
   const frameLevel=followerCount>10000000?'supreme':followerCount>=1000000?'legendary':followerCount>=100000?'gold':followerCount>=10000?'silver':followerCount>=1000?'bronze':'none';
   const frameLabel=frameLevel==='supreme'?'التاج الملكي الماسي':frameLevel==='legendary'?'التاج الأسطوري':frameLevel==='gold'?'التاج الذهبي':frameLevel==='silver'?'التاج الفضي':frameLevel==='bronze'?'التاج البرونزي':'لا يوجد تاج بعد';
@@ -147,6 +191,7 @@ function Screen() {
     const type=asset.type==='video'?'video':'image';
     setMediaType(type);setMediaSource(source);setVideoUri(type==='video'?asset.uri:null);setImageUri(type==='image'?asset.uri:null);
     setTab('إنشاء');setSelectedFilter('normal');setLiked(false);setSaved(false);
+    lastWatchedSecond.current=0;lastSavedWatchSecond.current=0;
   }
   async function chooseMedia(){
     try{
@@ -209,7 +254,7 @@ Dialogue: 0,0:00:00.00,9:59:59.00,Default,,0,0,0,,{\\c&H0058A8FF&}VEX{\\c&H00A34
     if(!videoUri&&!imageUri){Alert.alert('لا يوجد محتوى','صوّر أو اختر صورة أو فيديو أولاً.');return;}
     Alert.alert('النشر غير مفعّل بعد','النشر المباشر غير مفعّل بعد لعدم وجود خادم وحسابات متصلة. عند تفعيل النشر سيُرفع الملف المعالج بعلامة VEXONE واسم الحساب، ويمكنك الآن حفظ النسخة المعالجة على هاتفك.');
   }
-  function share(){Share.share({message:'اكتشف VEXONE — عالم واحد، تجربة واحدة.'}).catch(()=>{});}
+  function share(){recordAnalyticsEvent('share');Share.share({message:'اكتشف VEXONE — عالم واحد، تجربة واحدة.'}).catch(()=>{});}
   function go(label){setTab(label);}
   function sendMessage(){if(message.trim()){setMessages(v=>[...v,{type:'text',text:message.trim()}]);setMessage('');}}
   function sendSmartSticker(sticker){setMessages(v=>[...v,{type:'sticker',label:sticker.label,art:sticker.art,caption:sticker.caption}]);setMessage('');}
@@ -226,7 +271,7 @@ Dialogue: 0,0:00:00.00,9:59:59.00,Default,,0,0,0,,{\\c&H0058A8FF&}VEX{\\c&H00A34
     setAvatarSavedLooks(v=>[look,...v.filter(item=>item.skin!==look.skin||item.hair!==look.hair||item.eyes!==look.eyes||item.outfit!==look.outfit||item.accessory!==look.accessory)].slice(0,10));
     Alert.alert('تم حفظ الإطلالة','حُفظت على هذا الهاتف، وستبقى بعد إغلاق التطبيق.');
   }
-  function sendComment(){if(comment.trim()){setComments(v=>[...v,comment.trim()]);setComment('');}}
+  function sendComment(){if(comment.trim()){recordAnalyticsEvent('comment');setComments(v=>[...v,comment.trim()]);setComment('');}}
   function openLive(){setTab('البث المباشر');}
   const header=()=> <View style={s.header}>
     <Pressable onPress={()=>setTab('الرئيسية')}><View style={s.brandMark}><Text style={s.brandCrown}>♛</Text><Text style={s.brand}><Text style={s.brandV}>V</Text><Text style={s.brandE}>E</Text><Text style={s.brandX}>X</Text><Text style={s.brandO}>O</Text><Text style={s.brandN}>N</Text><Text style={s.brandLast}>E</Text></Text></View></Pressable>
@@ -239,20 +284,20 @@ Dialogue: 0,0:00:00.00,9:59:59.00,Default,,0,0,0,,{\\c&H0058A8FF&}VEX{\\c&H00A34
     <Text style={s.pageTitle}>ما المحتوى الذي تحب مشاهدته؟</Text>
     <Text style={s.note}>اختر اهتماماتك مرة واحدة. سنستخدمها لتخصيص اقتراحاتك، ويمكن تغييرها لاحقاً من الإعدادات.</Text>
     <View style={s.wrap}>{CATEGORIES.filter(x=>x!=='الكل').map(x=>{const active=preferredCategories.includes(x);return <Pill key={x} active={active} onPress={()=>setPreferredCategories(v=>active?v.filter(y=>y!==x):[...v,x])}>{(active?'✓ ':'')+x}</Pill>;})}</View>
-    <Pressable style={s.primary} onPress={async()=>{if(!preferredCategories.length){Alert.alert('اختر اهتماماً واحداً على الأقل','حدد مجالاً أو أكثر لتخصيص اقتراحاتك.');return;}try{await AsyncStorage.setItem('vexone.contentPreferences.v1',JSON.stringify({categories:preferredCategories}));setShowInterestSetup(false);}catch(e){Alert.alert('تعذر الحفظ','حاول مرة أخرى.');}}}><Text style={s.primaryText}>حفظ الاختيارات والمتابعة</Text></Pressable>
+    <Pressable style={s.primary} onPress={async()=>{if(!preferredCategories.length){Alert.alert('اختر اهتماماً واحداً على الأقل','حدد مجالاً أو أكثر لتخصيص اقتراحاتك.');return;}try{await AsyncStorage.setItem('vexone.contentPreferences.v1',JSON.stringify({categories:preferredCategories}));const raw=await AsyncStorage.getItem('vexone.watchAnalytics.v1');const data=raw?JSON.parse(raw):{version:1,events:[],categories:{},totals:{views:0,watchSeconds:0,completions:0,likes:0,saves:0,shares:0,comments:0,follows:0,skips:0}};for(const name of preferredCategories){if(!data.categories[name])data.categories[name]={views:0,watchSeconds:0,completions:0,likes:0,saves:0,shares:0,comments:0,follows:0,skips:0};}await AsyncStorage.setItem('vexone.watchAnalytics.v1',JSON.stringify(data));setShowInterestSetup(false);}catch(e){Alert.alert('تعذر الحفظ','حاول مرة أخرى.');}}}><Text style={s.primaryText}>حفظ الاختيارات والمتابعة</Text></Pressable>
     <Text style={s.note}>يمكنك تخطي الاختيار لاحقاً، وسيعتمد ترتيب المحتوى على تفاعلك عند توفر بيانات مشاهدة فعلية.</Text>
   </ScrollView>;
   const home=()=> <View style={s.main}>
     <View style={s.video}>
-      {videoUri?<VideoPreview uri={videoUri}/>:<LinearGradient colors={['#482078','#17132c',BG]} style={StyleSheet.absoluteFill}/>}
+      {videoUri?<VideoPreview uri={videoUri} onProgress={handlePlaybackProgress} onComplete={handlePlaybackComplete}/>:<LinearGradient colors={['#482078','#17132c',BG]} style={StyleSheet.absoluteFill}/>}
       <View style={s.videoBrand}><Text style={s.videoBrandText}>● VEXONE</Text></View>
-      {videoUri&&<Pressable onPress={()=>{setVideoUri(null);setTab('الرئيسية');}} style={s.videoClose}><Text style={s.videoCloseText}>✕ إغلاق</Text></Pressable>}
+      {videoUri&&<Pressable onPress={()=>{if(lastWatchedSecond.current<5)recordAnalyticsEvent('skip');const remainder=Math.max(0,lastWatchedSecond.current-lastSavedWatchSecond.current);if(remainder)recordAnalyticsEvent('watch_progress',{seconds:remainder});lastWatchedSecond.current=0;lastSavedWatchSecond.current=0;setVideoUri(null);setTab('الرئيسية');}} style={s.videoClose}><Text style={s.videoCloseText}>✕ إغلاق</Text></Pressable>}
       {!videoUri&&<View style={s.videoCenter}><Text style={s.play}>V</Text><Text style={s.videoTitle}>عالم واحد، تجربة واحدة</Text><Text style={s.muted}>اكتشف وشارك لحظاتك مع العالم</Text><Pressable style={s.primary} onPress={chooseMedia}><Text style={s.primaryText}>＋ اختر فيديو من هاتفك</Text></Pressable></View>}
       <View style={s.videoActions}>
-        <Pressable onPress={()=>setFollowing(v=>!v)}><Text style={s.actionIcon}>{following?'✓':'＋'}</Text><Text style={s.actionLabel}>{following?'تتابع':'متابعة'}</Text></Pressable>
-        <Pressable onPress={()=>setLiked(v=>!v)}><Text style={[s.actionIcon,liked&&s.pink]}>{liked?'♥':'♡'}</Text><Text style={s.actionLabel}>إعجاب</Text></Pressable>
+        <Pressable onPress={()=>setFollowing(v=>{recordAnalyticsEvent('follow');return !v;})}><Text style={s.actionIcon}>{following?'✓':'＋'}</Text><Text style={s.actionLabel}>{following?'تتابع':'متابعة'}</Text></Pressable>
+        <Pressable onPress={()=>setLiked(v=>{if(!v)recordAnalyticsEvent('like');return !v;})}><Text style={[s.actionIcon,liked&&s.pink]}>{liked?'♥':'♡'}</Text><Text style={s.actionLabel}>إعجاب</Text></Pressable>
         <Pressable onPress={()=>setTab('التعليقات')}><Text style={s.actionIcon}>▤</Text><Text style={s.actionLabel}>تعليقات</Text></Pressable>
-        <Pressable onPress={()=>setSaved(v=>!v)}><Text style={[s.actionIcon,saved&&s.pink]}>{saved?'★':'☆'}</Text><Text style={s.actionLabel}>حفظ</Text></Pressable>
+        <Pressable onPress={()=>setSaved(v=>{if(!v)recordAnalyticsEvent('save');return !v;})}><Text style={[s.actionIcon,saved&&s.pink]}>{saved?'★':'☆'}</Text><Text style={s.actionLabel}>حفظ</Text></Pressable>
         <Pressable onPress={share}><Text style={s.actionIcon}>↗</Text><Text style={s.actionLabel}>مشاركة</Text></Pressable>
       </View>
       <View style={s.videoCaption}><Text style={s.captionTitle}>{videoUri?(videoTitle||'فيديو من جهازك'):'مرحباً بك في VEXONE 👑'}</Text><Text style={s.captionText}>{videoUri?'معاينة محلية — لم يتم رفع الفيديو أو نشره.':'منصتك لاكتشاف الفيديوهات وصناعة المحتوى.'}</Text></View>
