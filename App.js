@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Alert, Share, StatusBar, View, Text, StyleSheet, Pressable, ScrollView, TextInput, Image } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Alert, BackHandler, Share, StatusBar, View, Text, StyleSheet, Pressable, ScrollView, TextInput, Image } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -72,6 +72,20 @@ function Screen() {
   const [liveStarted,setLiveStarted]=useState(false);
   const [muted,setMuted]=useState(false);
   const insets=useSafeAreaInsets();
+  useEffect(()=>{
+    const subscription=BackHandler.addEventListener('hardwareBackPress',()=>{
+      if(tab!=='الرئيسية'){
+        setTab('الرئيسية');
+        return true;
+      }
+      if(videoUri){
+        setVideoUri(null);
+        return true;
+      }
+      return false;
+    });
+    return ()=>subscription.remove();
+  },[tab,videoUri]);
   const followerCount=1250;
   const frameLevel=followerCount>10000000?'supreme':followerCount>=1000000?'legendary':followerCount>=100000?'gold':followerCount>=10000?'silver':followerCount>=1000?'bronze':'none';
   const frameLabel=frameLevel==='supreme'?'التاج الملكي الماسي':frameLevel==='legendary'?'التاج الأسطوري':frameLevel==='gold'?'التاج الذهبي':frameLevel==='silver'?'التاج الفضي':frameLevel==='bronze'?'التاج البرونزي':'لا يوجد تاج بعد';
