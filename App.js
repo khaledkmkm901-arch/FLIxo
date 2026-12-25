@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Share, StatusBar, View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { Alert, Share, StatusBar, View, Text, StyleSheet, Pressable, ScrollView, TextInput } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,153 +7,129 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 
 const CATEGORIES = ['الكل','موسيقى','كوميديا','رياضة','طبخ','طبيعة','موضة'];
 const TABS = [{icon:'⌂',label:'الرئيسية'},{icon:'⌕',label:'اكتشف'},{icon:'＋',label:'إنشاء'},{icon:'✉',label:'الرسائل'},{icon:'◉',label:'صفحتي'}];
+const PINK='#ee55d3', PURPLE='#7134c9', BG='#080711', PANEL='#171226';
 
-function VideoPreview({ uri }) {
-  const player = useVideoPlayer(uri, p => { p.loop = true; p.play(); });
+function VideoPreview({uri}) {
+  const player=useVideoPlayer(uri,p=>{p.loop=true;p.play();});
   return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls />;
 }
-
+function Action({label,onPress,icon='›'}) {
+  return <Pressable onPress={onPress} style={s.actionRow}><Text style={s.actionArrow}>{icon}</Text><Text style={s.actionRowText}>{label}</Text></Pressable>;
+}
+function Pill({children,active,onPress}) {
+  return <Pressable onPress={onPress} style={[s.pill,active&&s.pillActive]}><Text style={s.pillText}>{children}</Text></Pressable>;
+}
 function Screen() {
-  const [category, setCategory] = useState('الكل');
-  const [tab, setTab] = useState('الرئيسية');
-  const [videoUri, setVideoUri] = useState(null);
-  const [liked, setLiked] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [following, setFollowing] = useState(false);
-  const insets = useSafeAreaInsets();
+  const [tab,setTab]=useState('الرئيسية');
+  const [category,setCategory]=useState('الكل');
+  const [videoUri,setVideoUri]=useState(null);
+  const [videoTitle,setVideoTitle]=useState('');
+  const [liked,setLiked]=useState(false);
+  const [saved,setSaved]=useState(false);
+  const [following,setFollowing]=useState(false);
+  const [search,setSearch]=useState('');
+  const [message,setMessage]=useState('');
+  const [messages,setMessages]=useState([]);
+  const [comments,setComments]=useState([]);
+  const [comment,setComment]=useState('');
+  const [liveStarted,setLiveStarted]=useState(false);
+  const [muted,setMuted]=useState(false);
+  const insets=useSafeAreaInsets();
 
   async function chooseVideo() {
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert('إذن مطلوب', 'اسمح للتطبيق بالوصول إلى مكتبة الوسائط لاختيار فيديو.');
-        return;
-      }
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['videos'],
-        allowsEditing: false,
-        videoMaxDuration: 90,
-        quality: 1
-      });
-      if (!result.canceled && result.assets?.[0]?.uri) {
-        setVideoUri(result.assets[0].uri);
-        setTab('الرئيسية');
-        setLiked(false);
-        setSaved(false);
-      }
-    } catch (error) {
-      Alert.alert('تعذر اختيار الفيديو', 'حاول مرة أخرى.');
-    }
+      const p=await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if(!p.granted){Alert.alert('إذن مطلوب','اسمح للتطبيق بالوصول إلى مكتبة الوسائط لاختيار فيديو.');return;}
+      const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:['videos'],allowsEditing:false,videoMaxDuration:180,quality:1});
+      if(!r.canceled&&r.assets?.[0]?.uri){setVideoUri(r.assets[0].uri);setTab('إنشاء');setLiked(false);setSaved(false);}
+    } catch(e){Alert.alert('تعذر اختيار الفيديو','حاول مرة أخرى.');}
   }
-
-  function selectTab(label) {
-    if (label === 'إنشاء') {
-      chooseVideo();
-      return;
-    }
-    setTab(label);
-  }
-
-  async function shareVideo() {
-    try {
-      await Share.share({ message: 'اكتشف VEXONE — عالم واحد، تجربة واحدة.' });
-    } catch (_) {}
-  }
-
-  return (
-    <SafeAreaView style={s.safe} edges={['top','left','right']}>
-      <StatusBar barStyle="light-content" backgroundColor="#080711" />
-      <View style={s.header}>
-        <Text style={s.brand}>VEX<Text style={s.pink}>ONE</Text></Text>
-        <View style={{flexDirection:'row',alignItems:'center',gap:16}}>
-          <Pressable onPress={() => Alert.alert('البث المباشر', 'واجهة البث المباشر قيد التجهيز. البث الحقيقي يحتاج إلى ربط خدمة بث وخادم قبل إتاحته للمستخدمين.')} style={{backgroundColor:'#e53c72',paddingHorizontal:12,paddingVertical:7,borderRadius:9}}><Text style={{color:'#fff',fontWeight:'900'}}>● LIVE</Text></Pressable>
-          <Pressable onPress={() => setTab('اكتشف')} hitSlop={10}><Text style={s.headerAction}>⌕</Text></Pressable>
-        </View>
+  function share(){Share.share({message:'اكتشف VEXONE — عالم واحد، تجربة واحدة.'}).catch(()=>{});}
+  function go(label){if(label==='إنشاء'){chooseVideo();return;}setTab(label);}
+  function sendMessage(){if(message.trim()){setMessages(v=>[...v,message.trim()]);setMessage('');}}
+  function sendComment(){if(comment.trim()){setComments(v=>[...v,comment.trim()]);setComment('');}}
+  function openLive(){setTab('البث المباشر');}
+  const header=()=> <View style={s.header}>
+    <Pressable onPress={()=>setTab('الرئيسية')}><Text style={s.brand}>VEX<Text style={s.pink}>ONE</Text></Text></Pressable>
+    <View style={s.headerRight}>
+      <Pressable onPress={openLive} style={s.liveButton}><Text style={s.liveButtonText}>● LIVE</Text></Pressable>
+      <Pressable onPress={()=>setTab('اكتشف')}><Text style={s.headerAction}>⌕</Text></Pressable>
+    </View>
+  </View>;
+  const home=()=> <View style={s.main}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categories}>
+      {CATEGORIES.map(x=><Pill key={x} active={category===x} onPress={()=>setCategory(x)}>{x}</Pill>)}
+    </ScrollView>
+    <View style={s.video}>
+      {videoUri?<VideoPreview uri={videoUri}/>:<LinearGradient colors={['#482078','#17132c',BG]} style={StyleSheet.absoluteFill}/>}
+      <View style={s.videoBrand}><Text style={s.videoBrandText}>● VEXONE</Text></View>
+      {!videoUri&&<View style={s.videoCenter}><Text style={s.play}>V</Text><Text style={s.videoTitle}>عالم واحد، تجربة واحدة</Text><Text style={s.muted}>اكتشف وشارك لحظاتك مع العالم</Text><Pressable style={s.primary} onPress={chooseVideo}><Text style={s.primaryText}>＋ اختر فيديو من هاتفك</Text></Pressable></View>}
+      <View style={s.videoActions}>
+        <Pressable onPress={()=>setFollowing(v=>!v)}><Text style={s.actionIcon}>{following?'✓':'＋'}</Text><Text style={s.actionLabel}>{following?'تتابع':'متابعة'}</Text></Pressable>
+        <Pressable onPress={()=>setLiked(v=>!v)}><Text style={[s.actionIcon,liked&&s.pink]}>{liked?'♥':'♡'}</Text><Text style={s.actionLabel}>إعجاب</Text></Pressable>
+        <Pressable onPress={()=>setTab('التعليقات')}><Text style={s.actionIcon}>▤</Text><Text style={s.actionLabel}>تعليقات</Text></Pressable>
+        <Pressable onPress={()=>setSaved(v=>!v)}><Text style={[s.actionIcon,saved&&s.pink]}>{saved?'★':'☆'}</Text><Text style={s.actionLabel}>حفظ</Text></Pressable>
+        <Pressable onPress={share}><Text style={s.actionIcon}>↗</Text><Text style={s.actionLabel}>مشاركة</Text></Pressable>
       </View>
-      {tab === 'الرئيسية' ? (
-        <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.categories}>
-            {CATEGORIES.map(item => (
-              <Pressable key={item} onPress={() => setCategory(item)} style={[s.chip, category === item && s.chipActive]}>
-                <Text style={s.chipText}>{item}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-          <View style={s.video}>
-            {videoUri ? <VideoPreview uri={videoUri} /> : <LinearGradient colors={['#35175f','#17132c','#080711']} style={StyleSheet.absoluteFill} />}
-            <View style={s.live}><Text style={s.liveText}>● VEXONE</Text></View>
-            {!videoUri && <View style={s.videoCenter}>
-              <Text style={s.play}>V</Text>
-              <Text style={s.videoTitle}>عالم واحد، تجربة واحدة</Text>
-              <Text style={s.videoSub}>ابدأ رحلتك مع VEXONE</Text>
-              <Pressable style={s.addVideo} onPress={chooseVideo}><Text style={s.addVideoText}>＋ اختر فيديو من هاتفك</Text></Pressable>
-            </View>}
-            <View style={s.actions}>
-              <Pressable onPress={() => setFollowing(v => !v)}><Text style={s.action}>{following ? '✓' : '＋'}</Text><Text style={s.actionLabel}>{following ? 'تتابع' : 'متابعة'}</Text></Pressable>
-              <Pressable onPress={() => setLiked(v => !v)}><Text style={[s.action, liked && s.pink]}>{liked ? '♥' : '♡'}</Text><Text style={s.actionLabel}>{liked ? 'أعجبك' : 'إعجاب'}</Text></Pressable>
-              <Pressable onPress={() => setSaved(v => !v)}><Text style={[s.action, saved && s.pink]}>{saved ? '★' : '☆'}</Text><Text style={s.actionLabel}>{saved ? 'محفوظ' : 'حفظ'}</Text></Pressable>
-              <Pressable onPress={shareVideo}><Text style={s.action}>↗</Text><Text style={s.actionLabel}>مشاركة</Text></Pressable>
-            </View>
-            <View style={s.caption}>
-              <Text style={s.captionTitle}>مرحباً بك في VEXONE 👑</Text>
-              <Text style={s.muted}>{videoUri ? 'معاينة فيديو من جهازك — لم يتم نشره.' : 'اكتشف محتوى جديداً وشارك لحظاتك.'}</Text>
-            </View>
-          </View>
-        </>
-      ) : (
-        <View style={s.placeholder}>
-          <Text style={s.placeholderIcon}>{tab === 'اكتشف' ? '⌕' : tab === 'الرسائل' ? '✉' : '◉'}</Text>
-          <Text style={s.placeholderTitle}>{tab}</Text>
-          <Text style={s.muted}>هذه الواجهة قيد التطوير وستتوفر في التحديثات القادمة.</Text>
-          {tab === 'صفحتي' && <Text style={s.muted}>ملفك الشخصي سيظهر هنا.</Text>}
-        </View>
-      )}
-      <View style={[s.bottom,{paddingBottom:Math.max(insets.bottom,12)}]}>
-        {TABS.map(item => (
-          <Pressable key={item.label} onPress={() => selectTab(item.label)} style={s.tab}>
-            <Text style={[s.tabIcon,tab === item.label && s.pink]}>{item.icon}</Text>
-            <Text style={[s.tabLabel,tab === item.label && s.pink]}>{item.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </SafeAreaView>
-  );
-}
+      <View style={s.videoCaption}><Text style={s.captionTitle}>{videoUri?(videoTitle||'فيديو من جهازك'):'مرحباً بك في VEXONE 👑'}</Text><Text style={s.captionText}>{videoUri?'معاينة محلية — لم يتم رفع الفيديو أو نشره.':'منصتك لاكتشاف الفيديوهات وصناعة المحتوى.'}</Text></View>
+    </View>
+  </View>;
+  const explore=()=> <ScrollView contentContainerStyle={s.page}>
+    <Text style={s.pageTitle}>اكتشف VEXONE</Text><TextInput value={search} onChangeText={setSearch} placeholder="ابحث عن فيديو أو مستخدم أو وسم..." placeholderTextColor="#827990" style={s.input}/>
+    <Text style={s.sectionTitle}>التصنيفات</Text><View style={s.wrap}>{CATEGORIES.map(x=><Pill key={x} active={category===x} onPress={()=>setCategory(x)}>{x}</Pill>)}</View>
+    <Text style={s.sectionTitle}>الأكثر رواجاً</Text>
+    {['تحدي VEXONE الأسبوعي','لحظات إبداعية','مواهب وموسيقى','رياضة ولياقة'].map((x,i)=><View key={x} style={s.listCard}><Text style={s.cardEmoji}>{['🔥','✨','🎵','⚽'][i]}</Text><View style={s.cardBody}><Text style={s.cardTitle}>{x}</Text><Text style={s.muted}>اكتشف محتوى جديداً من مجتمع VEXONE</Text></View></View>)}
+    <Text style={s.note}>المحتوى المعروض هنا تجريبي إلى حين ربط قاعدة بيانات ومحتوى المستخدمين.</Text>
+  </ScrollView>;
+  const create=()=> <ScrollView contentContainerStyle={s.page}>
+    <Text style={s.pageTitle}>إنشاء فيديو</Text>
+    <Pressable style={s.uploadBox} onPress={chooseVideo}><Text style={s.uploadIcon}>＋</Text><Text style={s.cardTitle}>{videoUri?'اختيار فيديو آخر':'اختر فيديو من هاتفك'}</Text><Text style={s.muted}>فيديو عمودي قصير — حتى 3 دقائق في هذه المعاينة</Text></Pressable>
+    {videoUri&&<><View style={s.previewBox}><VideoPreview uri={videoUri}/></View><TextInput value={videoTitle} onChangeText={setVideoTitle} placeholder="اكتب وصفاً للفيديو..." placeholderTextColor="#827990" style={s.input}/><Action label="إعدادات الخصوصية (معاينة)" onPress={()=>Alert.alert('الخصوصية','ستتوفر خيارات عام / متابعون / خاص عند ربط الحسابات.')}/><Pressable style={s.primary} onPress={()=>Alert.alert('لم يتم النشر','الفيديو موجود على جهازك للمعاينة فقط. رفعه ونشره يحتاجان إلى تسجيل دخول وخادم تخزين.') }><Text style={s.primaryText}>حفظ المعاينة — النشر غير متاح بعد</Text></Pressable></>}
+    <Text style={s.note}>لن يظهر الفيديو للآخرين بمجرد اختياره؛ لا يوجد رفع سحابي بعد.</Text>
+  </ScrollView>;
+  const profile=()=> <ScrollView contentContainerStyle={s.page}>
+    <Text style={s.pageTitle}>ملفي الشخصي</Text>
+    <View style={s.profileHero}><View style={s.avatar}><Text style={s.avatarText}>V</Text></View><Text style={s.profileName}>عضو VEXONE</Text><Text style={s.muted}>@vexone_creator</Text>
+      <View style={s.stats}><View><Text style={s.statNum}>1,250</Text><Text style={s.statLabel}>متابع</Text></View><View><Text style={s.statNum}>320</Text><Text style={s.statLabel}>يتابع</Text></View><View><Text style={s.statNum}>8,420</Text><Text style={s.statLabel}>إعجاب</Text></View><View><Text style={s.statNum}>—</Text><Text style={s.statLabel}>زيارات الملف</Text></View></View>
+      <Pill active onPress={()=>Alert.alert('تعديل الملف','تعديل الاسم والصورة والنبذة يحتاج إلى حساب مستخدم محفوظ.')}>تعديل الملف الشخصي</Pill>
+    </View>
+    <Text style={s.sectionTitle}>إطارات الإنجاز</Text><View style={s.listCard}><Text style={s.cardEmoji}>🥉</Text><View style={s.cardBody}><Text style={s.cardTitle}>إطار البرونز — 1,000 متابع</Text><Text style={s.muted}>مثال توضيحي للمستوى؛ لا يتم احتساب المتابعين فعلياً بعد.</Text></View></View>
+    <View style={s.listCard}><Text style={s.cardEmoji}>👑</Text><View style={s.cardBody}><Text style={s.cardTitle}>الإطار الأسطوري — 1,000,000 متابع</Text><Text style={s.muted}>تصميم متحرك بإضاءة دائرية عند تفعيل نظام الإنجازات.</Text></View></View>
+    <Action label="التحديات والإنجازات" onPress={()=>setTab('التحديات')}/><Action label="إعدادات الحساب والأمان" onPress={()=>setTab('الإعدادات')}/><Action label="مركز المساعدة والإبلاغ" onPress={()=>setTab('السلامة')}/>
+  </ScrollView>;
+  const messagesScreen=()=> <View style={s.page}><Text style={s.pageTitle}>الرسائل</Text><View style={s.empty}><Text style={s.bigEmoji}>✉</Text><Text style={s.cardTitle}>محادثاتك في مكان واحد</Text><Text style={s.muted}>واجهة الرسائل جاهزة للتصميم، لكن إرسال الرسائل بين مستخدمين يتطلب حسابات وخادماً.</Text></View><TextInput value={message} onChangeText={setMessage} placeholder="رسالة تجريبية محلية..." placeholderTextColor="#827990" style={s.input}/><Pressable style={s.primary} onPress={sendMessage}><Text style={s.primaryText}>إضافة إلى المعاينة</Text></Pressable>{messages.map((m,i)=><Text key={i} style={s.bubble}>{m}</Text>)}</View>;
+  const live=()=> <ScrollView contentContainerStyle={s.page}>
+    <Text style={s.pageTitle}>البث المباشر</Text><View style={s.liveStage}><LinearGradient colors={['#61228c','#24143f','#100d1b']} style={StyleSheet.absoluteFill}/><Text style={s.liveBig}>● LIVE</Text><Text style={s.liveTitle}>{liveStarted?'غرفة البث التجريبية':'ابدأ لحظتك المباشرة'}</Text><Text style={s.muted}>واجهة تجريبية — لا يوجد بث فيديو حقيقي متصل حالياً</Text><Pressable style={s.primary} onPress={()=>{setLiveStarted(v=>!v);}}><Text style={s.primaryText}>{liveStarted?'إنهاء المعاينة':'＋ بدء معاينة البث'}</Text></Pressable></View>
+    <Text style={s.sectionTitle}>تفاعلات المشاهدين</Text><View style={s.wrap}>{['❤️','🔥','👏','😍','🎉','⭐'].map(x=><Pill key={x} onPress={()=>Alert.alert('تفاعل تجريبي',x+' — سيظهر للمشاهدين عند تفعيل البث الحقيقي.')}>{x}</Pill>)}</View>
+    <Action label="الفلاتر والمؤثرات أثناء البث" onPress={()=>Alert.alert('الفلاتر','ستضاف فلاتر الكاميرا بعد ربط SDK البث والكاميرا.')}/><Action label="التعليقات والهدايا" onPress={()=>Alert.alert('الهدايا','الهدايا والمدفوعات تحتاج إلى خادم ونظام دفع آمن.')}/>
+  </ScrollView>;
+  const commentsScreen=()=> <View style={s.page}><Text style={s.pageTitle}>التعليقات</Text><Text style={s.muted}>تعليقات محلية للمعاينة فقط.</Text><TextInput value={comment} onChangeText={setComment} placeholder="اكتب تعليقاً..." placeholderTextColor="#827990" style={s.input}/><Pressable style={s.primary} onPress={sendComment}><Text style={s.primaryText}>إضافة تعليق</Text></Pressable>{comments.map((x,i)=><Text key={i} style={s.bubble}>{x}</Text>)}</View>;
+  const challenges=()=> <ScrollView contentContainerStyle={s.page}><Text style={s.pageTitle}>التحديات والجوائز</Text>{['تحدي المبدعين الأسبوعي','تحدي أفضل فيديو','داعم المجتمع'].map((x,i)=><View key={x} style={s.listCard}><Text style={s.cardEmoji}>{['🏆','🎬','💎'][i]}</Text><View style={s.cardBody}><Text style={s.cardTitle}>{x}</Text><Text style={s.muted}>نظام المشاركة والترتيب والمكافآت قيد الربط.</Text></View></View>)}</ScrollView>;
+  const safety=()=> <ScrollView contentContainerStyle={s.page}><Text style={s.pageTitle}>السلامة والحماية</Text><Text style={s.muted}>نهدف إلى مجتمع آمن ومحترم.</Text><Action label="الإبلاغ عن محتوى" onPress={()=>Alert.alert('الإبلاغ','سيتم إرسال البلاغ إلى فريق الإشراف بعد تفعيل الخادم.')}/><Action label="حظر مستخدم" onPress={()=>Alert.alert('الحظر','الحظر الفعلي بين الحسابات يحتاج إلى نظام مستخدمين.')}/><Action label="إرشادات المحتوى" onPress={()=>Alert.alert('إرشادات المجتمع','يُمنع المحتوى الضار أو الاستغلالي أو المخالف للقانون. سيتم تطبيق مراجعة المحتوى عند ربط نظام الإشراف.')}/><Action label="أدوات المشرف" onPress={()=>setTab('المشرف')}/></ScrollView>;
+  const admin=()=> <ScrollView contentContainerStyle={s.page}><Text style={s.pageTitle}>VEXONE ADMIN</Text><Text style={s.note}>واجهة تصور للمالك فقط. هذه ليست مصادقة إدارية ولا تمنح صلاحيات فعلية قبل بناء خادم آمن.</Text>{['إدارة المستخدمين','مراجعة البلاغات','إدارة المحتوى','إحصاءات المنصة','إعدادات الهدايا ونسبة المبدع'].map(x=><Action key={x} label={x} onPress={()=>Alert.alert(x,'تحتاج هذه الأداة إلى لوحة خلفية وصلاحيات مالك محمية على الخادم.')}/>)}</ScrollView>;
+  const moderator=()=> <ScrollView contentContainerStyle={s.page}><Text style={s.pageTitle}>VEXONE MODERATOR</Text><Text style={s.note}>واجهة توضيحية لصلاحيات إشراف محدودة؛ لا توجد حسابات مشرفين أو إجراءات حقيقية متصلة بعد.</Text>{['قائمة البلاغات','مراجعة المحتوى','إجراءات الحظر المؤقت'].map(x=><Action key={x} label={x} onPress={()=>Alert.alert(x,'ستعمل بعد إنشاء حسابات المشرفين وربط صلاحياتهم بالخادم.')}/>)}</ScrollView>;
+  const settings=()=> <ScrollView contentContainerStyle={s.page}><Text style={s.pageTitle}>الإعدادات</Text><Action label={muted?'تشغيل صوت العلامة (لاحقاً)':'كتم صوت العلامة (لاحقاً)'} onPress={()=>setMuted(v=>!v)}/><Text style={s.note}>صوت المقدمة غير مضاف حالياً لعدم وجود ملف صوتي معتمد. خيار الكتم محفوظ كتصميم أولي.</Text><Action label="الخصوصية" onPress={()=>Alert.alert('الخصوصية','تتوفر إعدادات الخصوصية عند تفعيل الحسابات.')}/><Action label="حول VEXONE" onPress={()=>Alert.alert('VEXONE','One World, One Experience')}/></ScrollView>;
 
-export default function App() {
-  return <SafeAreaProvider><Screen /></SafeAreaProvider>;
-}
+  let content=home();
+  if(tab==='اكتشف')content=explore();
+  else if(tab==='إنشاء')content=create();
+  else if(tab==='صفحتي')content=profile();
+  else if(tab==='الرسائل')content=messagesScreen();
+  else if(tab==='البث المباشر')content=live();
+  else if(tab==='التعليقات')content=commentsScreen();
+  else if(tab==='التحديات')content=challenges();
+  else if(tab==='السلامة')content=safety();
+  else if(tab==='الإعدادات')content=settings();
+  else if(tab==='الإدارة')content=admin();
+  else if(tab==='المشرف')content=moderator();
 
-const s = StyleSheet.create({
-  safe:{flex:1,backgroundColor:'#080711'},
-  header:{height:56,paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
-  brand:{fontSize:25,fontWeight:'900',letterSpacing:1,color:'#fff'},
-  pink:{color:'#ee55d3'},
-  headerAction:{color:'#fff',fontSize:30},
-  categories:{paddingHorizontal:12,paddingVertical:10,gap:8},
-  chip:{paddingHorizontal:15,paddingVertical:9,borderRadius:22,backgroundColor:'#19152a'},
-  chipActive:{backgroundColor:'#7134c9'},
-  chipText:{color:'#fff',fontSize:13},
-  video:{flex:1,marginHorizontal:10,marginBottom:10,borderRadius:22,overflow:'hidden',justifyContent:'center'},
-  live:{position:'absolute',top:16,left:16,backgroundColor:'#e53c72',paddingHorizontal:12,paddingVertical:6,borderRadius:8,zIndex:2},
-  liveText:{color:'#fff',fontWeight:'800'},
-  videoCenter:{alignItems:'center',paddingHorizontal:24},
-  play:{color:'#fff',fontSize:70,fontWeight:'900'},
-  videoTitle:{color:'#fff',fontSize:21,fontWeight:'800',marginTop:12},
-  videoSub:{color:'#c6b8df',marginTop:7},
-  addVideo:{marginTop:22,backgroundColor:'#7134c9',paddingHorizontal:18,paddingVertical:12,borderRadius:24},
-  addVideoText:{color:'#fff',fontWeight:'800'},
-  actions:{position:'absolute',right:12,top:'30%',gap:18,zIndex:3,alignItems:'center'},
-  action:{fontSize:29,color:'#fff',textAlign:'center'},
-  actionLabel:{fontSize:9,color:'#fff',textAlign:'center',marginTop:-3},
-  caption:{position:'absolute',bottom:18,left:14,right:72,zIndex:2},
-  captionTitle:{color:'#fff',fontWeight:'800',fontSize:16},
-  muted:{color:'#b8b0c9',marginTop:6,textAlign:'center'},
-  bottom:{minHeight:66,backgroundColor:'#100d1b',borderTopWidth:1,borderTopColor:'#29213c',flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingTop:8},
-  tab:{alignItems:'center',minWidth:55},
-  tabIcon:{fontSize:22,color:'#aaa'},
-  tabLabel:{fontSize:10,color:'#aaa',marginTop:3},
-  placeholder:{flex:1,alignItems:'center',justifyContent:'center',padding:28},
-  placeholderIcon:{fontSize:45,color:'#ee55d3',marginBottom:12},
-  placeholderTitle:{fontSize:25,color:'#fff',fontWeight:'800'}
+  return <SafeAreaView style={s.safe} edges={['top','left','right']}><StatusBar barStyle="light-content" backgroundColor={BG}/>
+    {header()}
+    <View style={s.content}>{content}</View>
+    <View style={[s.bottom,{paddingBottom:Math.max(insets.bottom,12)}]}>{TABS.map(x=><Pressable key={x.label} onPress={()=>go(x.label)} style={s.tab}><Text style={[s.tabIcon,tab===x.label&&s.pink]}>{x.icon}</Text><Text style={[s.tabLabel,tab===x.label&&s.pink]}>{x.label}</Text></Pressable>)}</View>
+  </SafeAreaView>;
+}
+export default function App(){return <SafeAreaProvider><Screen/></SafeAreaProvider>;}
+const s=StyleSheet.create({
+ safe:{flex:1,backgroundColor:BG},header:{height:56,paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},brand:{fontSize:25,fontWeight:'900',letterSpacing:1,color:'#fff'},pink:{color:PINK},headerRight:{flexDirection:'row',alignItems:'center',gap:16},headerAction:{color:'#fff',fontSize:30},liveButton:{backgroundColor:'#e53c72',paddingHorizontal:12,paddingVertical:7,borderRadius:9},liveButtonText:{color:'#fff',fontWeight:'900'},content:{flex:1},main:{flex:1},categories:{paddingHorizontal:12,paddingVertical:10,gap:8,alignItems:'center'},pill:{paddingHorizontal:15,paddingVertical:9,borderRadius:22,backgroundColor:'#211a32',marginRight:7,marginBottom:7},pillActive:{backgroundColor:PURPLE},pillText:{color:'#fff',fontSize:13},video:{flex:1,marginHorizontal:10,marginBottom:10,borderRadius:22,overflow:'hidden',justifyContent:'center'},videoBrand:{position:'absolute',top:14,left:14,backgroundColor:'#e53c72',paddingHorizontal:11,paddingVertical:6,borderRadius:8,zIndex:2},videoBrandText:{color:'#fff',fontWeight:'900'},videoCenter:{alignItems:'center',paddingHorizontal:24},play:{color:'#fff',fontSize:70,fontWeight:'900'},videoTitle:{color:'#fff',fontSize:21,fontWeight:'800',marginTop:12},muted:{color:'#b8b0c9',marginTop:6,textAlign:'center',lineHeight:21},primary:{marginTop:18,backgroundColor:PURPLE,paddingHorizontal:18,paddingVertical:13,borderRadius:24,alignItems:'center'},primaryText:{color:'#fff',fontWeight:'800',textAlign:'center'},videoActions:{position:'absolute',right:12,top:'27%',gap:15,zIndex:3,alignItems:'center'},actionIcon:{fontSize:28,color:'#fff',textAlign:'center'},actionLabel:{fontSize:9,color:'#fff',textAlign:'center',marginTop:-3},videoCaption:{position:'absolute',bottom:17,left:14,right:76,zIndex:2},captionTitle:{color:'#fff',fontWeight:'800',fontSize:16},captionText:{color:'#ddd4e8',fontSize:11,marginTop:5},bottom:{minHeight:66,backgroundColor:'#100d1b',borderTopWidth:1,borderTopColor:'#29213c',flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingTop:8},tab:{alignItems:'center',minWidth:55},tabIcon:{fontSize:22,color:'#aaa'},tabLabel:{fontSize:10,color:'#aaa',marginTop:3},page:{padding:18,paddingBottom:30},pageTitle:{fontSize:25,fontWeight:'900',color:'#fff',textAlign:'right',marginBottom:18},sectionTitle:{fontSize:17,fontWeight:'800',color:'#fff',textAlign:'right',marginTop:20,marginBottom:12},input:{backgroundColor:PANEL,borderWidth:1,borderColor:'#302440',borderRadius:13,padding:14,color:'#fff',textAlign:'right',marginVertical:9},wrap:{flexDirection:'row',flexWrap:'wrap',justifyContent:'flex-end'},listCard:{backgroundColor:PANEL,borderRadius:15,padding:14,marginBottom:10,flexDirection:'row',alignItems:'center',gap:12},cardEmoji:{fontSize:28},cardBody:{flex:1},cardTitle:{color:'#fff',fontSize:15,fontWeight:'800',textAlign:'right'},note:{color:'#a99db9',fontSize:12,lineHeight:20,textAlign:'right',marginTop:15},uploadBox:{borderWidth:1,borderColor:'#62428c',borderStyle:'dashed',borderRadius:18,padding:28,alignItems:'center',backgroundColor:PANEL},uploadIcon:{fontSize:42,color:PINK,marginBottom:10},previewBox:{height:300,borderRadius:18,overflow:'hidden',marginTop:15,backgroundColor:'#000'},profileHero:{backgroundColor:PANEL,borderRadius:20,padding:20,alignItems:'center'},avatar:{width:86,height:86,borderRadius:43,borderWidth:4,borderColor:'#c58a45',backgroundColor:'#332047',alignItems:'center',justifyContent:'center'},avatarText:{fontSize:38,fontWeight:'900',color:'#fff'},profileName:{fontSize:20,fontWeight:'900',color:'#fff',marginTop:10},stats:{flexDirection:'row',justifyContent:'space-around',width:'100%',marginVertical:20},statNum:{fontSize:17,fontWeight:'900',color:'#fff',textAlign:'center'},statLabel:{fontSize:11,color:'#b8b0c9',marginTop:4,textAlign:'center'},actionRow:{backgroundColor:PANEL,padding:16,borderRadius:13,marginTop:9,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},actionRowText:{color:'#fff',fontWeight:'700',fontSize:14},actionArrow:{color:PINK,fontSize:22},empty:{flex:1,alignItems:'center',justifyContent:'center',padding:22},bigEmoji:{fontSize:48,marginBottom:12},bubble:{backgroundColor:'#38215b',color:'#fff',padding:12,borderRadius:12,marginTop:8,textAlign:'right'},liveStage:{height:330,borderRadius:20,overflow:'hidden',alignItems:'center',justifyContent:'center',padding:22},liveBig:{color:'#ff638d',fontWeight:'900',fontSize:18,marginBottom:20},liveTitle:{color:'#fff',fontSize:22,fontWeight:'900',marginBottom:8,textAlign:'center'}
 });
