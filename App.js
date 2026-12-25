@@ -392,7 +392,7 @@ Dialogue: 0,0:00:00.00,9:59:59.00,Default,,0,0,0,,{\\c&H0058A8FF&}VEX{\\c&H00A34
       <Pressable style={s.profileSaveButton} onPress={()=>{setProfileEditing(false);Alert.alert('تم الحفظ','تم حفظ التعديلات على هذه الجلسة. مزامنتها بين الأجهزة تحتاج إلى خادم الحسابات.');}}><Text style={s.profileSaveText}>حفظ التعديلات</Text></Pressable>
     </View>}
     <View style={s.profileQuickGrid}>
-      <Pressable style={s.profileQuickTile} onPress={()=>Alert.alert('إحصائياتي','إحصاءات الحساب التفصيلية ستظهر عند ربط بيانات الحساب والخادم.')}><Text style={s.profileQuickIcon}>▥</Text><Text style={s.profileQuickText}>إحصائياتي</Text></Pressable>
+      <Pressable style={[s.profileQuickTile,s.profileQuickTileActive]} onPress={()=>Alert.alert('إحصائياتي','إحصاءات الحساب التفصيلية ستظهر عند ربط بيانات الحساب والخادم.')}><Text style={s.profileQuickIcon}>▥</Text><Text style={s.profileQuickText}>إحصائياتي</Text></Pressable>
       <Pressable style={s.profileQuickTile} onPress={()=>setTab('إنشاء')}><Text style={s.profileQuickIcon}>▣</Text><Text style={s.profileQuickText}>أعمالي</Text></Pressable>
       <Pressable style={s.profileQuickTile} onPress={()=>Alert.alert('محفوظاتي','قائمة المحتوى المحفوظ ستظهر هنا عند ربط الحفظ بالحساب.')}><Text style={s.profileQuickIcon}>▣</Text><Text style={s.profileQuickText}>محفوظاتي</Text></Pressable>
       <Pressable style={s.profileQuickTile} onPress={()=>setTab('الإعدادات')}><Text style={s.profileQuickIcon}>⚙</Text><Text style={s.profileQuickText}>إعدادات</Text></Pressable>
