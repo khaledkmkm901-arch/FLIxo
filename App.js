@@ -82,7 +82,7 @@ function Screen() {
     Alert.alert('النشر غير مفعّل بعد','المحتوى جاهز للمعاينة، لكن النشر للآخرين يحتاج إلى تفعيل تسجيل الحساب ورفع الملفات إلى خادم VEXONE. يمكنك حفظه على هاتفك الآن.');
   }
   function share(){Share.share({message:'اكتشف VEXONE — عالم واحد، تجربة واحدة.'}).catch(()=>{});}
-  function go(label){if(label==='إنشاء'){chooseVideo();return;}setTab(label);}
+  function go(label){setTab(label);}
   function sendMessage(){if(message.trim()){setMessages(v=>[...v,message.trim()]);setMessage('');}}
   function sendComment(){if(comment.trim()){setComments(v=>[...v,comment.trim()]);setComment('');}}
   function openLive(){setTab('البث المباشر');}
