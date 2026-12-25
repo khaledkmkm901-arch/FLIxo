@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, BackHandler, Share, StatusBar, View, Text, StyleSheet, Pressable, ScrollView, TextInput, Image } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library';
@@ -70,11 +71,42 @@ function Screen() {
   const [avatarEditorTab,setAvatarEditorTab]=useState('الشخصية');
   const [avatarAiPrompt,setAvatarAiPrompt]=useState('');
   const [avatarAiStyle,setAvatarAiStyle]=useState('3D كرتوني واقعي');
+  const [avatarHydrated,setAvatarHydrated]=useState(false);
   const [comments,setComments]=useState([]);
   const [comment,setComment]=useState('');
   const [liveStarted,setLiveStarted]=useState(false);
   const [muted,setMuted]=useState(false);
   const insets=useSafeAreaInsets();
+  useEffect(()=>{
+    let active=true;
+    (async()=>{
+      try{
+        const raw=await AsyncStorage.getItem('vexone.avatarStudio.v1');
+        if(raw&&active){
+          const saved=JSON.parse(raw);
+          if(saved.skin)setAvatarSkin(saved.skin);
+          if(saved.hair)setAvatarHair(saved.hair);
+          if(saved.eyes)setAvatarEyes(saved.eyes);
+          if(saved.outfit)setAvatarOutfit(saved.outfit);
+          if(saved.accessory)setAvatarAccessory(saved.accessory);
+          if(saved.emoji)setAvatar(saved.emoji);
+          if(saved.mode)setAvatarMode(saved.mode);
+          if(saved.image)setAvatarImageUri(saved.image);
+          if(Array.isArray(saved.looks))setAvatarSavedLooks(saved.looks);
+          if(saved.prompt)setAvatarAiPrompt(saved.prompt);
+          if(saved.style)setAvatarAiStyle(saved.style);
+          if(saved.tab)setAvatarEditorTab(saved.tab);
+        }
+      }catch(e){}
+      if(active)setAvatarHydrated(true);
+    })();
+    return ()=>{active=false;};
+  },[]);
+  useEffect(()=>{
+    if(!avatarHydrated)return;
+    const data={skin:avatarSkin,hair:avatarHair,eyes:avatarEyes,outfit:avatarOutfit,accessory:avatarAccessory,emoji:avatar,mode:avatarMode,image:avatarImageUri,looks:avatarSavedLooks,prompt:avatarAiPrompt,style:avatarAiStyle,tab:avatarEditorTab};
+    AsyncStorage.setItem('vexone.avatarStudio.v1',JSON.stringify(data)).catch(()=>{});
+  },[avatarHydrated,avatarSkin,avatarHair,avatarEyes,avatarOutfit,avatarAccessory,avatar,avatarMode,avatarImageUri,avatarSavedLooks,avatarAiPrompt,avatarAiStyle,avatarEditorTab]);
   useEffect(()=>{
     const subscription=BackHandler.addEventListener('hardwareBackPress',()=>{
       if(tab!=='الرئيسية'){
@@ -175,8 +207,8 @@ Dialogue: 0,0:00:00.00,9:59:59.00,Default,,0,0,0,,{\\c&H0058A8FF&}VEX{\\c&H00A34
   }
   function saveAvatarLook(){
     const look={id:String(Date.now()),skin:avatarSkin,hair:avatarHair,eyes:avatarEyes,outfit:avatarOutfit,accessory:avatarAccessory,emoji:avatar,image:avatarImageUri};
-    setAvatarSavedLooks(v=>[look,...v].slice(0,5));
-    Alert.alert('تم حفظ الإطلالة','حُفظت هذه الإطلالة محلياً على شاشة الأفاتار في هذه النسخة التجريبية.');
+    setAvatarSavedLooks(v=>[look,...v.filter(item=>item.skin!==look.skin||item.hair!==look.hair||item.eyes!==look.eyes||item.outfit!==look.outfit||item.accessory!==look.accessory)].slice(0,10));
+    Alert.alert('تم حفظ الإطلالة','حُفظت على هذا الهاتف، وستبقى بعد إغلاق التطبيق.');
   }
   function sendComment(){if(comment.trim()){setComments(v=>[...v,comment.trim()]);setComment('');}}
   function openLive(){setTab('البث المباشر');}
@@ -283,7 +315,7 @@ Dialogue: 0,0:00:00.00,9:59:59.00,Default,,0,0,0,,{\\c&H0058A8FF&}VEX{\\c&H00A34
         <Text style={s.avatarEditorTitle}>اكتب وصف الشخصية التي تريدها</Text>
         <TextInput value={avatarAiPrompt} onChangeText={setAvatarAiPrompt} multiline placeholder="مثال: شخصية ثلاثية الأبعاد بشعر أسود مجعد، عينين بنيتين، سترة بنفسجية وحذاء رياضي..." placeholderTextColor="#9a87aa" style={s.avatarAiInput}/>
         <Pressable style={s.avatarAiPhotoButton} onPress={()=>chooseAvatarPhoto(false)}><Text style={s.avatarAiPhotoText}>＋ استخدم صورة مرجعية من المعرض</Text></Pressable>
-        <Pressable style={s.primary} onPress={()=>{if(!avatarAiPrompt.trim()&&!avatarImageUri){Alert.alert('أضف وصفاً أو صورة','اكتب وصف الشخصية أو اختر صورة مرجعية أولاً.');return;}Alert.alert('استوديو VEXONE AI','تم تجهيز وصفك وخياراتك. توليد صورة الشخصية فعلياً يحتاج إلى توصيل خدمة الذكاء الاصطناعي والخادم الآمن؛ لم يتم إنشاء صورة بعد ولن نعرض نتيجة وهمية.');}}><Text style={s.primaryText}>✦ تجهيز إنشاء أفاتار بالذكاء الاصطناعي</Text></Pressable>
+        <Pressable style={s.primary} onPress={()=>{if(!avatarAiPrompt.trim()&&!avatarImageUri){Alert.alert('أضف وصفاً أو صورة','اكتب وصف الشخصية أو اختر صورة مرجعية أولاً.');return;}const request='Create an original VEXONE 3D avatar. Style: '+avatarAiStyle+'. Description: '+(avatarAiPrompt.trim()||'Use the selected reference image for visual guidance.')+'. Design one full-body stylized character, front-facing neutral pose, clean studio lighting, isolated transparent or plain background, polished game-ready look. Do not copy any copyrighted character.';Share.share({title:'VEXONE AI Avatar Prompt',message:request}).catch(()=>Alert.alert('تعذر فتح المشاركة','حاول مرة أخرى.'));}}><Text style={s.primaryText}>✦ تجهيز ومشاركة طلب إنشاء الأفاتار</Text></Pressable>
         <Text style={s.avatarAiFootnote}>واجهة الاستوديو جاهزة. التوليد الفعلي وحفظ ملفات الشخصيات والحركات يتطلب توصيل خدمة AI من جهة الخادم.</Text>
       </View><Pressable style={s.saveButton} onPress={saveAvatarLook}><Text style={s.primaryText}>حفظ هذه الإطلالة</Text></Pressable>{avatarSavedLooks.length>0&&<Text style={s.note}>الإطلالات المحفوظة محلياً: {avatarSavedLooks.length} (حتى 5 إطلالات).</Text>}<Pill active onPress={()=>Alert.alert('تعديل الملف','حفظ بيانات الملف ومزامنتها بين الأجهزة يحتاج إلى ربط الحساب والخادم.')}>تعديل الملف الشخصي</Pill>
     </View>
