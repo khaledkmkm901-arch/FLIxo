@@ -3,12 +3,13 @@
  <radialGradient id="bg" cx="50%" cy="43%" r="70%"><stop offset="0" stop-color="#160d2c"/><stop offset=".72" stop-color="#080512"/><stop offset="1" stop-color="#020108"/></radialGradient>
  <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff35df"/><stop offset=".48" stop-color="#8d36ff"/><stop offset=".78" stop-color="#285cff"/><stop offset="1" stop-color="#55eaff"/></linearGradient>
  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8c9"/><stop offset=".28" stop-color="#ffd35b"/><stop offset=".62" stop-color="#d78a24"/><stop offset="1" stop-color="#8a4314"/></linearGradient>
- <linearGradient id="letter" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb9ff"/><stop offset=".35" stop-color="#c14cff"/><stop offset=".72" stop-color="#7334ff"/><stop offset="1" stop-color="#43dfff"/></linearGradient>
+ <linearGradient id="letter" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0ff"/><stop offset=".32" stop-color="#d36bff"/><stop offset=".68" stop-color="#783cff"/><stop offset="1" stop-color="#42dcff"/></linearGradient>
  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="15" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
-<circle cx="512" cy="545" r="385" fill="none" stroke="url(#neon)" stroke-width="16" opacity=".28" filter="url(#glow)"/>
-<circle cx="512" cy="545" r="385" fill="none" stroke="url(#neon)" stroke-width="7"/>
+<circle cx="512" cy="565" r="385" fill="none" stroke="url(#neon)" stroke-width="16" opacity=".28" filter="url(#glow)"/>
+<circle cx="512" cy="565" r="385" fill="none" stroke="url(#neon)" stroke-width="7"/>
+<!-- Royal jeweled crown -->
 <g filter="url(#glow)" stroke="#fff0ae" stroke-width="9" stroke-linejoin="round">
  <path d="M332 330 L300 224 L405 286 L512 174 L619 286 L724 224 L692 330 Q512 382 332 330Z" fill="url(#gold)"/>
  <path d="M350 332 Q512 370 674 332 L657 370 Q512 405 367 370Z" fill="#8c4318" stroke="#ffda75"/>
@@ -16,12 +17,13 @@
  <circle cx="405" cy="310" r="11" fill="#e94fff" stroke="#fff0ff" stroke-width="4"/>
  <circle cx="619" cy="310" r="11" fill="#e94fff" stroke="#fff0ff" stroke-width="4"/>
 </g>
-<g fill="none" stroke="url(#letter)" stroke-width="76" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
- <path d="M260 438 L430 760 L600 438"/>
- <path d="M650 510 L735 438 L735 760 M665 760 L805 760"/>
+<!-- Exact V1 monogram: letter V and numeral 1, no Z -->
+<g filter="url(#glow)" stroke="url(#letter)" stroke-width="82" stroke-linecap="round" stroke-linejoin="round" fill="none">
+ <path d="M205 445 L390 770 L575 445"/>
+ <path d="M625 520 L725 425 L725 770"/>
 </g>
-<path d="M260 438 L430 760 L600 438" fill="none" stroke="#ffd9ff" stroke-width="13" stroke-linecap="round" opacity=".75"/>
-<path d="M650 510 L735 438 L735 760 M665 760 L805 760" fill="none" stroke="#e7d5ff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
-<path d="M220 820 Q512 910 804 820" fill="none" stroke="url(#neon)" stroke-width="13" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M205 445 L390 770 L575 445" fill="none" stroke="#ffe5ff" stroke-width="13" stroke-linecap="round" opacity=".8"/>
+<path d="M625 520 L725 425 L725 770" fill="none" stroke="#e9dcff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+<path d="M220 830 Q512 910 804 830" fill="none" stroke="url(#neon)" stroke-width="13" stroke-linecap="round" filter="url(#glow)"/>
 <circle cx="512" cy="125" r="9" fill="#fff" filter="url(#glow)"/>
 </svg>
