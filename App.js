@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Alert, Share, StatusBar, View, Text, StyleSheet, Pressable, ScrollView, TextInput } from 'react-native';
+import { Alert, Share, StatusBar, View, Text, StyleSheet, Pressable, ScrollView, TextInput, Image } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as MediaLibrary from 'expo-media-library';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { VideoView, useVideoPlayer } from 'expo-video';
 
 const CATEGORIES = ['الكل','موسيقى','كوميديا','رياضة','طبخ','طبيعة','موضة'];
+const FILTERS=[{id:'normal',name:'طبيعي',color:'transparent'},{id:'cinema',name:'سينمائي',color:'rgba(20,8,35,0.22)'},{id:'warm',name:'دافئ',color:'rgba(255,145,55,0.20)'},{id:'violet',name:'بنفسجي',color:'rgba(145,55,255,0.23)'},{id:'cool',name:'بارد',color:'rgba(45,145,255,0.20)'},{id:'rose',name:'وردي',color:'rgba(255,65,165,0.20)'}];
 const TABS = [{icon:'⌂',label:'الرئيسية'},{icon:'⌕',label:'اكتشف'},{icon:'＋',label:'إنشاء'},{icon:'✉',label:'الرسائل'},{icon:'◉',label:'صفحتي'}];
 const PINK='#ee55d3', PURPLE='#7134c9', BG='#080711', PANEL='#171226';
 
@@ -23,6 +25,9 @@ function Screen() {
   const [tab,setTab]=useState('الرئيسية');
   const [category,setCategory]=useState('الكل');
   const [videoUri,setVideoUri]=useState(null);
+  const [imageUri,setImageUri]=useState(null);
+  const [mediaType,setMediaType]=useState('video');
+  const [selectedFilter,setSelectedFilter]=useState('normal');
   const [videoTitle,setVideoTitle]=useState('');
   const [liked,setLiked]=useState(false);
   const [saved,setSaved]=useState(false);
@@ -40,13 +45,41 @@ function Screen() {
   const frameLabel=frameLevel==='supreme'?'التاج الملكي الماسي':frameLevel==='legendary'?'التاج الأسطوري':frameLevel==='gold'?'التاج الذهبي':frameLevel==='silver'?'التاج الفضي':frameLevel==='bronze'?'التاج البرونزي':'لا يوجد تاج بعد';
   const immersive=tab==='الرئيسية'&&!!videoUri;
 
-  async function chooseVideo() {
-    try {
+  function setPickedMedia(asset){
+    if(!asset?.uri)return;
+    const type=asset.type==='video'?'video':'image';
+    setMediaType(type);setVideoUri(type==='video'?asset.uri:null);setImageUri(type==='image'?asset.uri:null);
+    setTab('إنشاء');setSelectedFilter('normal');setLiked(false);setSaved(false);
+  }
+  async function chooseMedia(){
+    try{
       const p=await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if(!p.granted){Alert.alert('إذن مطلوب','اسمح للتطبيق بالوصول إلى مكتبة الوسائط لاختيار فيديو.');return;}
-      const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:['videos'],allowsEditing:false,videoMaxDuration:180,quality:1});
-      if(!r.canceled&&r.assets?.[0]?.uri){setVideoUri(r.assets[0].uri);setTab('إنشاء');setLiked(false);setSaved(false);}
-    } catch(e){Alert.alert('تعذر اختيار الفيديو','حاول مرة أخرى.');}
+      if(!p.granted){Alert.alert('إذن مطلوب','اسمح بالوصول إلى الصور والفيديوهات في هاتفك.');return;}
+      const r=await ImagePicker.launchImageLibraryAsync({mediaTypes:['images','videos'],allowsEditing:false,videoMaxDuration:180,quality:1});
+      if(!r.canceled&&r.assets?.[0])setPickedMedia(r.assets[0]);
+    }catch(e){Alert.alert('تعذر فتح المعرض','حاول مرة أخرى.');}
+  }
+  async function captureMedia(type){
+    try{
+      const p=await ImagePicker.requestCameraPermissionsAsync();
+      if(!p.granted){Alert.alert('إذن الكاميرا مطلوب','اسمح للتطبيق باستخدام الكاميرا والميكروفون لتصوير الفيديو.');return;}
+      const r=await ImagePicker.launchCameraAsync({mediaTypes:type==='video'?['videos']:['images'],allowsEditing:false,videoMaxDuration:180,quality:1});
+      if(!r.canceled&&r.assets?.[0])setPickedMedia(r.assets[0]);
+    }catch(e){Alert.alert('تعذر تشغيل الكاميرا','تأكد من منح أذونات الكاميرا ثم حاول مجدداً.');}
+  }
+  async function saveToPhone(){
+    const uri=mediaType==='video'?videoUri:imageUri;
+    if(!uri){Alert.alert('لا يوجد محتوى','صوّر أو اختر صورة أو فيديو أولاً.');return;}
+    try{
+      const p=await MediaLibrary.requestPermissionsAsync(true);
+      if(!p.granted){Alert.alert('إذن الحفظ مطلوب','اسمح للتطبيق بإضافة الصور والفيديوهات إلى معرض الهاتف.');return;}
+      await MediaLibrary.saveToLibraryAsync(uri);
+      Alert.alert('تم الحفظ','تم حفظ الملف على هاتفك.');
+    }catch(e){Alert.alert('تعذر الحفظ','لم نتمكن من حفظ الملف. تحقق من مساحة الهاتف والأذونات.');}
+  }
+  function publishMedia(){
+    if(!videoUri&&!imageUri){Alert.alert('لا يوجد محتوى','صوّر أو اختر صورة أو فيديو أولاً.');return;}
+    Alert.alert('النشر غير مفعّل بعد','المحتوى جاهز للمعاينة، لكن النشر للآخرين يحتاج إلى تفعيل تسجيل الحساب ورفع الملفات إلى خادم VEXONE. يمكنك حفظه على هاتفك الآن.');
   }
   function share(){Share.share({message:'اكتشف VEXONE — عالم واحد، تجربة واحدة.'}).catch(()=>{});}
   function go(label){if(label==='إنشاء'){chooseVideo();return;}setTab(label);}
@@ -68,7 +101,7 @@ function Screen() {
       {videoUri?<VideoPreview uri={videoUri}/>:<LinearGradient colors={['#482078','#17132c',BG]} style={StyleSheet.absoluteFill}/>}
       <View style={s.videoBrand}><Text style={s.videoBrandText}>● VEXONE</Text></View>
       {videoUri&&<Pressable onPress={()=>{setVideoUri(null);setTab('الرئيسية');}} style={s.videoClose}><Text style={s.videoCloseText}>✕ إغلاق</Text></Pressable>}
-      {!videoUri&&<View style={s.videoCenter}><Text style={s.play}>V</Text><Text style={s.videoTitle}>عالم واحد، تجربة واحدة</Text><Text style={s.muted}>اكتشف وشارك لحظاتك مع العالم</Text><Pressable style={s.primary} onPress={chooseVideo}><Text style={s.primaryText}>＋ اختر فيديو من هاتفك</Text></Pressable></View>}
+      {!videoUri&&<View style={s.videoCenter}><Text style={s.play}>V</Text><Text style={s.videoTitle}>عالم واحد، تجربة واحدة</Text><Text style={s.muted}>اكتشف وشارك لحظاتك مع العالم</Text><Pressable style={s.primary} onPress={chooseMedia}><Text style={s.primaryText}>＋ اختر فيديو من هاتفك</Text></Pressable></View>}
       <View style={s.videoActions}>
         <Pressable onPress={()=>setFollowing(v=>!v)}><Text style={s.actionIcon}>{following?'✓':'＋'}</Text><Text style={s.actionLabel}>{following?'تتابع':'متابعة'}</Text></Pressable>
         <Pressable onPress={()=>setLiked(v=>!v)}><Text style={[s.actionIcon,liked&&s.pink]}>{liked?'♥':'♡'}</Text><Text style={s.actionLabel}>إعجاب</Text></Pressable>
@@ -87,10 +120,28 @@ function Screen() {
     <Text style={s.note}>المحتوى المعروض هنا تجريبي إلى حين ربط قاعدة بيانات ومحتوى المستخدمين.</Text>
   </ScrollView>;
   const create=()=> <ScrollView contentContainerStyle={s.page}>
-    <Text style={s.pageTitle}>إنشاء فيديو</Text>
-    <Pressable style={s.uploadBox} onPress={chooseVideo}><Text style={s.uploadIcon}>＋</Text><Text style={s.cardTitle}>{videoUri?'اختيار فيديو آخر':'اختر فيديو من هاتفك'}</Text><Text style={s.muted}>فيديو عمودي قصير — حتى 3 دقائق في هذه المعاينة</Text></Pressable>
-    {videoUri&&<><View style={s.previewBox}><VideoPreview uri={videoUri}/></View><TextInput value={videoTitle} onChangeText={setVideoTitle} placeholder="اكتب وصفاً للفيديو..." placeholderTextColor="#827990" style={s.input}/><Action label="إعدادات الخصوصية (معاينة)" onPress={()=>Alert.alert('الخصوصية','ستتوفر خيارات عام / متابعون / خاص عند ربط الحسابات.')}/><Pressable style={s.primary} onPress={()=>Alert.alert('لم يتم النشر','الفيديو موجود على جهازك للمعاينة فقط. رفعه ونشره يحتاجان إلى تسجيل دخول وخادم تخزين.') }><Text style={s.primaryText}>حفظ المعاينة — النشر غير متاح بعد</Text></Pressable></>}
-    <Text style={s.note}>لن يظهر الفيديو للآخرين بمجرد اختياره؛ لا يوجد رفع سحابي بعد.</Text>
+    <Text style={s.pageTitle}>استوديو VEXONE</Text>
+    <Text style={s.muted}>صوّر لحظتك أو اختر صورة وفيديو من هاتفك، ثم أضف لمستك الخاصة.</Text>
+    <View style={s.createActions}>
+      <Pressable style={s.createAction} onPress={()=>captureMedia('video')}><Text style={s.createActionIcon}>▣</Text><Text style={s.createActionTitle}>تصوير فيديو</Text><Text style={s.createActionHint}>افتح الكاميرا</Text></Pressable>
+      <Pressable style={s.createAction} onPress={()=>captureMedia('image')}><Text style={s.createActionIcon}>◎</Text><Text style={s.createActionTitle}>التقاط صورة</Text><Text style={s.createActionHint}>صورة مباشرة</Text></Pressable>
+      <Pressable style={s.createAction} onPress={chooseMedia}><Text style={s.createActionIcon}>▧</Text><Text style={s.createActionTitle}>من المعرض</Text><Text style={s.createActionHint}>صور أو فيديو</Text></Pressable>
+    </View>
+    {(videoUri||imageUri)&&<>
+      <Text style={s.sectionTitle}>معاينة المحتوى والفلاتر</Text>
+      <View style={s.previewBox}>
+        {mediaType==='video'?<VideoPreview uri={videoUri}/>:<Image source={{uri:imageUri}} style={StyleSheet.absoluteFill} resizeMode="cover"/>}
+        <View pointerEvents="none" style={[s.filterOverlay,{backgroundColor:FILTERS.find(f=>f.id===selectedFilter)?.color||'transparent'}]}/>
+        <View style={s.previewType}><Text style={s.previewTypeText}>{mediaType==='video'?'فيديو':'صورة'}</Text></View>
+      </View>
+      <Text style={s.sectionTitle}>اختر الفلتر</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filterList}>{FILTERS.map(f=><Pressable key={f.id} onPress={()=>setSelectedFilter(f.id)} style={[s.filterChip,selectedFilter===f.id&&s.filterChipActive]}><View style={[s.filterSwatch,{backgroundColor:f.color==='transparent'?'#54466b':f.color}]}/><Text style={s.filterText}>{f.name}</Text></Pressable>)}</ScrollView>
+      <Text style={s.filterNote}>الفلاتر هنا للمعاينة البصرية حالياً؛ الحفظ على الهاتف يحفظ الملف الأصلي دون تغيير دائم في ألوانه.</Text>
+      <TextInput value={videoTitle} onChangeText={setVideoTitle} placeholder="اكتب وصفاً أو عنواناً للمحتوى..." placeholderTextColor="#827990" style={s.input}/>
+      <View style={s.publishActions}><Pressable style={s.saveButton} onPress={saveToPhone}><Text style={s.primaryText}>↓ حفظ على الهاتف</Text></Pressable><Pressable style={s.publishButton} onPress={publishMedia}><Text style={s.primaryText}>نشر المحتوى</Text></Pressable></View>
+      <Pressable style={s.cancelMedia} onPress={()=>{setVideoUri(null);setImageUri(null);setSelectedFilter('normal');}}><Text style={s.cancelMediaText}>إزالة المعاينة</Text></Pressable>
+    </>}
+    <Text style={s.note}>لن يُنشر المحتوى تلقائياً. زر النشر سيظل بحاجة إلى ربط خادم VEXONE وتسجيل الحسابات قبل إتاحته فعلياً للآخرين.</Text>
   </ScrollView>;
   const profile=()=> <ScrollView contentContainerStyle={s.page}>
     <Text style={s.pageTitle}>ملفي الشخصي</Text>
@@ -136,5 +187,5 @@ function Screen() {
 }
 export default function App(){return <SafeAreaProvider><Screen/></SafeAreaProvider>;}
 const s=StyleSheet.create({
- safe:{flex:1,backgroundColor:BG},header:{height:56,paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},brand:{fontSize:25,fontWeight:'900',letterSpacing:1,color:'#fff'},pink:{color:PINK},headerRight:{flexDirection:'row',alignItems:'center',gap:16},headerAction:{color:'#fff',fontSize:30},liveButton:{backgroundColor:'#e53c72',paddingHorizontal:12,paddingVertical:7,borderRadius:9},liveButtonText:{color:'#fff',fontWeight:'900'},content:{flex:1},main:{flex:1},categories:{paddingHorizontal:12,paddingVertical:10,gap:8,alignItems:'center'},pill:{paddingHorizontal:15,paddingVertical:9,borderRadius:22,backgroundColor:'#211a32',marginRight:7,marginBottom:7},pillActive:{backgroundColor:PURPLE},pillText:{color:'#fff',fontSize:13},video:{flex:1,marginHorizontal:10,marginBottom:10,borderRadius:22,overflow:'hidden',justifyContent:'center'},videoFull:{marginHorizontal:0,marginBottom:0,borderRadius:0},videoBrand:{position:'absolute',top:14,left:14,backgroundColor:'#e53c72',paddingHorizontal:11,paddingVertical:6,borderRadius:8,zIndex:2},videoBrandText:{color:'#fff',fontWeight:'900'},videoClose:{position:'absolute',top:14,right:14,zIndex:5,backgroundColor:'rgba(0,0,0,0.6)',paddingHorizontal:13,paddingVertical:9,borderRadius:20},videoCloseText:{color:'#fff',fontWeight:'800'},videoCenter:{alignItems:'center',paddingHorizontal:24},play:{color:'#fff',fontSize:70,fontWeight:'900'},videoTitle:{color:'#fff',fontSize:21,fontWeight:'800',marginTop:12},muted:{color:'#b8b0c9',marginTop:6,textAlign:'center',lineHeight:21},primary:{marginTop:18,backgroundColor:PURPLE,paddingHorizontal:18,paddingVertical:13,borderRadius:24,alignItems:'center'},primaryText:{color:'#fff',fontWeight:'800',textAlign:'center'},videoActions:{position:'absolute',right:12,top:'27%',gap:15,zIndex:3,alignItems:'center'},actionIcon:{fontSize:28,color:'#fff',textAlign:'center'},actionLabel:{fontSize:9,color:'#fff',textAlign:'center',marginTop:-3},videoCaption:{position:'absolute',bottom:17,left:14,right:76,zIndex:2},captionTitle:{color:'#fff',fontWeight:'800',fontSize:16},captionText:{color:'#ddd4e8',fontSize:11,marginTop:5},bottom:{minHeight:66,backgroundColor:'#100d1b',borderTopWidth:1,borderTopColor:'#29213c',flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingTop:8},tab:{alignItems:'center',minWidth:55},tabIcon:{fontSize:22,color:'#aaa'},tabLabel:{fontSize:10,color:'#aaa',marginTop:3},page:{padding:18,paddingBottom:30},pageTitle:{fontSize:25,fontWeight:'900',color:'#fff',textAlign:'right',marginBottom:18},sectionTitle:{fontSize:17,fontWeight:'800',color:'#fff',textAlign:'right',marginTop:20,marginBottom:12},input:{backgroundColor:PANEL,borderWidth:1,borderColor:'#302440',borderRadius:13,padding:14,color:'#fff',textAlign:'right',marginVertical:9},wrap:{flexDirection:'row',flexWrap:'wrap',justifyContent:'flex-end'},listCard:{backgroundColor:PANEL,borderRadius:15,padding:14,marginBottom:10,flexDirection:'row',alignItems:'center',gap:12},cardEmoji:{fontSize:28},cardBody:{flex:1},cardTitle:{color:'#fff',fontSize:15,fontWeight:'800',textAlign:'right'},note:{color:'#a99db9',fontSize:12,lineHeight:20,textAlign:'right',marginTop:15},uploadBox:{borderWidth:1,borderColor:'#62428c',borderStyle:'dashed',borderRadius:18,padding:28,alignItems:'center',backgroundColor:PANEL},uploadIcon:{fontSize:42,color:PINK,marginBottom:10},previewBox:{height:300,borderRadius:18,overflow:'hidden',marginTop:15,backgroundColor:'#000'},profileHero:{backgroundColor:PANEL,borderRadius:20,padding:20,alignItems:'center'},avatarWrap:{position:'relative',width:112,height:112,alignItems:'center',justifyContent:'flex-end',paddingBottom:4},crown:{position:'absolute',top:-4,zIndex:4,fontSize:37,color:'#c58a45',fontWeight:'900',textShadowColor:'#f6d58b',textShadowOffset:{width:0,height:0},textShadowRadius:9},crownBronze:{color:'#c58a45'},crownSilver:{color:'#dce5f0',textShadowColor:'#fff'},crownGold:{color:'#f5cb45',fontSize:42,textShadowColor:'#ffdf72',textShadowRadius:13},crownLegendary:{color:'#ff5ce1',fontSize:46,textShadowColor:'#ff37db',textShadowRadius:18},crownSupreme:{color:'#b9f4ff',fontSize:49,textShadowColor:'#55dfff',textShadowRadius:24},avatar:{width:86,height:86,borderRadius:43,borderWidth:4,borderColor:'#c58a45',backgroundColor:'#332047',alignItems:'center',justifyContent:'center'},avatarText:{fontSize:38,fontWeight:'900',color:'#fff'},frameBronze:{borderColor:'#c58a45',borderWidth:5},frameSilver:{borderColor:'#c9d1dc',borderWidth:5},frameGold:{borderColor:'#f0c64d',borderWidth:6},frameLegendary:{borderColor:'#ee55d3',borderWidth:7,shadowColor:'#ee55d3',shadowOpacity:1,shadowRadius:14,elevation:14},frameSupreme:{borderColor:'#8deaff',borderWidth:8,shadowColor:'#62e5ff',shadowOpacity:1,shadowRadius:22,elevation:20},frameStatus:{color:'#f0c64d',fontWeight:'800',marginTop:8},profileName:{fontSize:20,fontWeight:'900',color:'#fff',marginTop:10},stats:{flexDirection:'row',justifyContent:'space-around',width:'100%',marginVertical:20},statNum:{fontSize:17,fontWeight:'900',color:'#fff',textAlign:'center'},statLabel:{fontSize:11,color:'#b8b0c9',marginTop:4,textAlign:'center'},actionRow:{backgroundColor:PANEL,padding:16,borderRadius:13,marginTop:9,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},actionRowText:{color:'#fff',fontWeight:'700',fontSize:14},actionArrow:{color:PINK,fontSize:22},empty:{flex:1,alignItems:'center',justifyContent:'center',padding:22},bigEmoji:{fontSize:48,marginBottom:12},bubble:{backgroundColor:'#38215b',color:'#fff',padding:12,borderRadius:12,marginTop:8,textAlign:'right'},liveStage:{height:330,borderRadius:20,overflow:'hidden',alignItems:'center',justifyContent:'center',padding:22},liveBig:{color:'#ff638d',fontWeight:'900',fontSize:18,marginBottom:20},liveTitle:{color:'#fff',fontSize:22,fontWeight:'900',marginBottom:8,textAlign:'center'}
+ safe:{flex:1,backgroundColor:BG},header:{height:56,paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},brand:{fontSize:25,fontWeight:'900',letterSpacing:1,color:'#fff'},pink:{color:PINK},headerRight:{flexDirection:'row',alignItems:'center',gap:16},headerAction:{color:'#fff',fontSize:30},liveButton:{backgroundColor:'#e53c72',paddingHorizontal:12,paddingVertical:7,borderRadius:9},liveButtonText:{color:'#fff',fontWeight:'900'},content:{flex:1},main:{flex:1},categories:{paddingHorizontal:12,paddingVertical:10,gap:8,alignItems:'center'},pill:{paddingHorizontal:15,paddingVertical:9,borderRadius:22,backgroundColor:'#211a32',marginRight:7,marginBottom:7},pillActive:{backgroundColor:PURPLE},pillText:{color:'#fff',fontSize:13},video:{flex:1,marginHorizontal:10,marginBottom:10,borderRadius:22,overflow:'hidden',justifyContent:'center'},videoFull:{marginHorizontal:0,marginBottom:0,borderRadius:0},videoBrand:{position:'absolute',top:14,left:14,backgroundColor:'#e53c72',paddingHorizontal:11,paddingVertical:6,borderRadius:8,zIndex:2},videoBrandText:{color:'#fff',fontWeight:'900'},videoClose:{position:'absolute',top:14,right:14,zIndex:5,backgroundColor:'rgba(0,0,0,0.6)',paddingHorizontal:13,paddingVertical:9,borderRadius:20},videoCloseText:{color:'#fff',fontWeight:'800'},videoCenter:{alignItems:'center',paddingHorizontal:24},play:{color:'#fff',fontSize:70,fontWeight:'900'},videoTitle:{color:'#fff',fontSize:21,fontWeight:'800',marginTop:12},muted:{color:'#b8b0c9',marginTop:6,textAlign:'center',lineHeight:21},primary:{marginTop:18,backgroundColor:PURPLE,paddingHorizontal:18,paddingVertical:13,borderRadius:24,alignItems:'center'},primaryText:{color:'#fff',fontWeight:'800',textAlign:'center'},videoActions:{position:'absolute',right:12,top:'27%',gap:15,zIndex:3,alignItems:'center'},actionIcon:{fontSize:28,color:'#fff',textAlign:'center'},actionLabel:{fontSize:9,color:'#fff',textAlign:'center',marginTop:-3},videoCaption:{position:'absolute',bottom:17,left:14,right:76,zIndex:2},captionTitle:{color:'#fff',fontWeight:'800',fontSize:16},captionText:{color:'#ddd4e8',fontSize:11,marginTop:5},bottom:{minHeight:66,backgroundColor:'#100d1b',borderTopWidth:1,borderTopColor:'#29213c',flexDirection:'row',justifyContent:'space-around',alignItems:'center',paddingTop:8},tab:{alignItems:'center',minWidth:55},tabIcon:{fontSize:22,color:'#aaa'},tabLabel:{fontSize:10,color:'#aaa',marginTop:3},page:{padding:18,paddingBottom:30},pageTitle:{fontSize:25,fontWeight:'900',color:'#fff',textAlign:'right',marginBottom:18},sectionTitle:{fontSize:17,fontWeight:'800',color:'#fff',textAlign:'right',marginTop:20,marginBottom:12},input:{backgroundColor:PANEL,borderWidth:1,borderColor:'#302440',borderRadius:13,padding:14,color:'#fff',textAlign:'right',marginVertical:9},wrap:{flexDirection:'row',flexWrap:'wrap',justifyContent:'flex-end'},listCard:{backgroundColor:PANEL,borderRadius:15,padding:14,marginBottom:10,flexDirection:'row',alignItems:'center',gap:12},cardEmoji:{fontSize:28},cardBody:{flex:1},cardTitle:{color:'#fff',fontSize:15,fontWeight:'800',textAlign:'right'},note:{color:'#a99db9',fontSize:12,lineHeight:20,textAlign:'right',marginTop:15},uploadBox:{borderWidth:1,borderColor:'#62428c',borderStyle:'dashed',borderRadius:18,padding:28,alignItems:'center',backgroundColor:PANEL},createActions:{flexDirection:'row',gap:8,marginTop:18},createAction:{flex:1,minHeight:112,backgroundColor:PANEL,borderWidth:1,borderColor:'#38264f',borderRadius:15,alignItems:'center',justifyContent:'center',padding:8},createActionIcon:{fontSize:29,color:PINK,marginBottom:6},createActionTitle:{fontSize:13,color:'#fff',fontWeight:'900'},createActionHint:{fontSize:10,color:'#b8b0c9',marginTop:4},filterOverlay:{...StyleSheet.absoluteFillObject},previewType:{position:'absolute',top:10,right:10,backgroundColor:'rgba(0,0,0,0.55)',paddingHorizontal:12,paddingVertical:6,borderRadius:12},previewTypeText:{color:'#fff',fontWeight:'800'},filterList:{gap:8,paddingVertical:4},filterChip:{backgroundColor:PANEL,borderWidth:1,borderColor:'#38264f',borderRadius:13,padding:10,alignItems:'center',minWidth:75},filterChipActive:{borderColor:PINK,backgroundColor:'#30203e'},filterSwatch:{width:30,height:30,borderRadius:15,borderWidth:1,borderColor:'#8d7aa6'},filterText:{color:'#fff',fontSize:11,marginTop:6},filterNote:{color:'#a99db9',fontSize:11,lineHeight:18,textAlign:'right',marginTop:7},publishActions:{flexDirection:'row',gap:10,marginTop:14},saveButton:{flex:1,backgroundColor:'#302342',borderWidth:1,borderColor:'#8a61b9',padding:14,borderRadius:13,alignItems:'center'},publishButton:{flex:1,backgroundColor:PURPLE,padding:14,borderRadius:13,alignItems:'center'},cancelMedia:{alignItems:'center',padding:12},cancelMediaText:{color:'#ff8ba8',fontWeight:'700'},uploadIcon:{fontSize:42,color:PINK,marginBottom:10},previewBox:{height:300,borderRadius:18,overflow:'hidden',marginTop:15,backgroundColor:'#000'},profileHero:{backgroundColor:PANEL,borderRadius:20,padding:20,alignItems:'center'},avatarWrap:{position:'relative',width:112,height:112,alignItems:'center',justifyContent:'flex-end',paddingBottom:4},crown:{position:'absolute',top:-4,zIndex:4,fontSize:37,color:'#c58a45',fontWeight:'900',textShadowColor:'#f6d58b',textShadowOffset:{width:0,height:0},textShadowRadius:9},crownBronze:{color:'#c58a45'},crownSilver:{color:'#dce5f0',textShadowColor:'#fff'},crownGold:{color:'#f5cb45',fontSize:42,textShadowColor:'#ffdf72',textShadowRadius:13},crownLegendary:{color:'#ff5ce1',fontSize:46,textShadowColor:'#ff37db',textShadowRadius:18},crownSupreme:{color:'#b9f4ff',fontSize:49,textShadowColor:'#55dfff',textShadowRadius:24},avatar:{width:86,height:86,borderRadius:43,borderWidth:4,borderColor:'#c58a45',backgroundColor:'#332047',alignItems:'center',justifyContent:'center'},avatarText:{fontSize:38,fontWeight:'900',color:'#fff'},frameBronze:{borderColor:'#c58a45',borderWidth:5},frameSilver:{borderColor:'#c9d1dc',borderWidth:5},frameGold:{borderColor:'#f0c64d',borderWidth:6},frameLegendary:{borderColor:'#ee55d3',borderWidth:7,shadowColor:'#ee55d3',shadowOpacity:1,shadowRadius:14,elevation:14},frameSupreme:{borderColor:'#8deaff',borderWidth:8,shadowColor:'#62e5ff',shadowOpacity:1,shadowRadius:22,elevation:20},frameStatus:{color:'#f0c64d',fontWeight:'800',marginTop:8},profileName:{fontSize:20,fontWeight:'900',color:'#fff',marginTop:10},stats:{flexDirection:'row',justifyContent:'space-around',width:'100%',marginVertical:20},statNum:{fontSize:17,fontWeight:'900',color:'#fff',textAlign:'center'},statLabel:{fontSize:11,color:'#b8b0c9',marginTop:4,textAlign:'center'},actionRow:{backgroundColor:PANEL,padding:16,borderRadius:13,marginTop:9,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},actionRowText:{color:'#fff',fontWeight:'700',fontSize:14},actionArrow:{color:PINK,fontSize:22},empty:{flex:1,alignItems:'center',justifyContent:'center',padding:22},bigEmoji:{fontSize:48,marginBottom:12},bubble:{backgroundColor:'#38215b',color:'#fff',padding:12,borderRadius:12,marginTop:8,textAlign:'right'},liveStage:{height:330,borderRadius:20,overflow:'hidden',alignItems:'center',justifyContent:'center',padding:22},liveBig:{color:'#ff638d',fontWeight:'900',fontSize:18,marginBottom:20},liveTitle:{color:'#fff',fontSize:22,fontWeight:'900',marginBottom:8,textAlign:'center'}
 });
