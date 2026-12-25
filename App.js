@@ -96,10 +96,23 @@ function Screen() {
         if(result?.session?.success===false)throw new Error(result.session.failStackTrace||result.session.output||'تعذرت معالجة الفيديو.');
       }else{
         const availableFilters=await listFilters();
-        if(!availableFilters.includes('drawtext'))throw new Error('معالجة النص داخل الصور غير متاحة في هذه النسخة.');
-        textFile=`${FileSystem.cacheDirectory}vexone-watermark-${Date.now()}.txt`;
-        await FileSystem.writeAsStringAsync(textFile,watermarkText,{encoding:FileSystem.EncodingType.UTF8});
-        const filter=`drawtext=textfile=${escapeFilterValue(textFile)}:fontcolor=white@0.78:fontsize=h*0.035:box=1:boxcolor=black@0.28:boxborderw=12:x=w-tw-24:y=h-th-24`;
+        if(!availableFilters.includes('subtitles'))throw new Error('معالجة النص العربي داخل الصور غير متاحة في هذه النسخة.');
+        textFile=`${FileSystem.cacheDirectory}vexone-watermark-${Date.now()}.ass`;
+        const assName=safeName.replace(/[{}]/g,'').replace(/\\\\/g,'');
+        const assHandle=safeHandle.replace(/[{}]/g,'').replace(/\\\\/g,'');
+        const assContent=`[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,38,&H40FFFFFF,&H000000FF,&H80000000,&H80000000,1,0,0,0,100,100,0,0,3,1,0,3,30,30,35,1
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:02.00,Default,,0,0,0,,VEXONE\\N${assName}\\N@${assHandle}
+`;
+        await FileSystem.writeAsStringAsync(textFile,assContent,{encoding:FileSystem.EncodingType.UTF8});
+        const filter=`subtitles=filename=${escapeFilterValue(textFile)}`;
         const result=await execute(['-y','-i',uri,'-vf',filter,'-frames:v','1','-q:v','2',outputUri]);
         if(!result.success)throw new Error(result.failStackTrace||result.output||'تعذرت معالجة الصورة.');
       }
