@@ -120,48 +120,34 @@ function Screen() {
     try{
       const permission=await MediaLibrary.requestPermissionsAsync(true);
       if(!permission.granted){Alert.alert('إذن الحفظ مطلوب','اسمح للتطبيق بإضافة الصور والفيديوهات إلى معرض الهاتف.');return;}
-      const safeName=(displayName||'عضو VEXONE').trim().slice(0,40);
-      const safeHandle=(userHandle||'vexone_creator').trim().replace(/^@/,'').slice(0,30);
-      const watermarkText=`♛ VEXONE\n${safeName}\n@${safeHandle}`;
+      const safeName=(displayName||'عضو VEXONE').trim().replace(/[{}]/g,'').slice(0,40);
+      const safeHandle=(userHandle||'vexone_creator').trim().replace(/^@/,'').replace(/[{}]/g,'').slice(0,30);
       const outputUri=`${FileSystem.cacheDirectory}vexone-watermarked-${Date.now()}.${mediaType==='video'?'mp4':'jpg'}`;
-      if(mediaType==='video'){
-        const result=await addText(uri,{
-          text:watermarkText,
-          position:'bottomRight',
-          margin:28,
-          fontSize:30,
-          color:'#FFFFFFC7',
-          outlineColor:'#000000B0',
-          outlineWidth:2,
-          bold:true
-        },outputUri,{hardware:'prefer',audio:'aac',faststart:true});
-        if(result?.success===false||result?.session?.success===false)throw new Error(result?.failStackTrace||result?.output||result?.session?.failStackTrace||result?.session?.output||'تعذرت معالجة الفيديو.');
-      }else{
-        const availableFilters=await listFilters();
-        if(!availableFilters.includes('subtitles'))throw new Error('معالجة النص العربي داخل الصور غير متاحة في هذه النسخة.');
-        textFile=`${FileSystem.cacheDirectory}vexone-watermark-${Date.now()}.ass`;
-        const assName=safeName.replace(/[{}]/g,'').replace(/\\/g,'');
-        const assHandle=safeHandle.replace(/[{}]/g,'').replace(/\\\\/g,'');
-        const assContent=`[Script Info]
+      const availableFilters=await listFilters();
+      if(!availableFilters.includes('subtitles'))throw new Error('مرشح دمج العلامة المائية غير متاح في هذه النسخة.');
+      textFile=`${FileSystem.cacheDirectory}vexone-watermark-${Date.now()}.ass`;
+      const assContent=`[Script Info]
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Arial,38,&H40FFFFFF,&H000000FF,&H80000000,&H80000000,1,0,0,0,100,100,0,0,3,1,0,3,30,30,35,1
+Style: Default,Arial,38,&H20FFFFFF,&H000000FF,&H90000000,&H70000000,1,0,0,0,100,100,0,0,3,1.5,0,1,34,34,42,1
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.00,0:00:02.00,Default,,0,0,0,,♛ VEXONE\\N${assName}\\N@${assHandle}
+Dialogue: 0,0:00:00.00,9:59:59.00,Default,,0,0,0,,{\\c&H0058A8FF&}VEX{\\c&H00A34CFF&}ONE{\\c&H0058A8FF&}  {\\c&H0058D7F5&}@${safeHandle}{\\c&H00FFFFFF&}  {\\c&H00E5C15A&}♛{\\c&H00FFFFFF&}  ${safeName}
 `;
-        await FileSystem.writeAsStringAsync(textFile,assContent,{encoding:FileSystem.EncodingType.UTF8});
-        const filter=`subtitles=filename=${escapeFilterValue(textFile)}`;
-        const result=await execute(['-y','-i',uri,'-vf',filter,'-frames:v','1','-q:v','2',outputUri]);
-        if(!result.success)throw new Error(result.failStackTrace||result.output||'تعذرت معالجة الصورة.');
-      }
+      await FileSystem.writeAsStringAsync(textFile,assContent,{encoding:FileSystem.EncodingType.UTF8});
+      const filter=`subtitles=filename=${escapeFilterValue(textFile)}`;
+      const args=mediaType==='video'
+        ? ['-y','-i',uri,'-vf',filter,'-c:a','copy','-movflags','+faststart',outputUri]
+        : ['-y','-i',uri,'-vf',filter,'-frames:v','1','-q:v','2',outputUri];
+      const result=await execute(args);
+      if(!result.success)throw new Error(result.failStackTrace||result.output||'تعذرت معالجة الملف.');
       const info=await FileSystem.getInfoAsync(outputUri);
       if(!info.exists||!info.size)throw new Error('لم يتم إنشاء الملف النهائي بعلامته المائية.');
       await MediaLibrary.saveToLibraryAsync(outputUri);
-      Alert.alert('تم الحفظ مع العلامة المائية','تم دمج VEXONE واسم الحساب داخل الملف المحفوظ على هاتفك.');
+      Alert.alert('تم الحفظ','تم حفظ نسخة تحمل علامة VEXONE واسم المستخدم داخل الملف.');
     }catch(e){
       Alert.alert('تعذرت إضافة العلامة المائية',String(e?.message||'حدث خطأ أثناء معالجة الملف. لم نحفظ النسخة الأصلية على أنها تحمل علامة مائية.'));
     }finally{
