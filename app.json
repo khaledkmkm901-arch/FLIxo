@@ -22,7 +22,22 @@
       "bundleIdentifier": "com.vexone.social"
     },
     "plugins": [
-      "expo-image-picker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "يسمح VEXONE بالوصول إلى الصور والفيديوهات التي تختارها لإنشاء المحتوى.",
+          "cameraPermission": "يسمح VEXONE باستخدام الكاميرا لتصوير الصور والفيديوهات.",
+          "microphonePermission": "يسمح VEXONE باستخدام الميكروفون لتسجيل الصوت مع الفيديو."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "يسمح VEXONE بالوصول إلى الصور والفيديوهات لحفظ المحتوى على هاتفك.",
+          "savePhotosPermission": "يسمح VEXONE بحفظ الصور والفيديوهات التي تنشئها في معرض هاتفك.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
       "expo-video"
     ],
     "extra": {
